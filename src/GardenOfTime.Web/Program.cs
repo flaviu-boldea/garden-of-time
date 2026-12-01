@@ -16,10 +16,15 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BookingService>();
 
 var aoai = builder.Configuration.GetSection("AzureOpenAI");
-if (!string.IsNullOrEmpty(aoai["Endpoint"]) && !string.IsNullOrEmpty(aoai["ApiKey"]))
+if (!string.IsNullOrEmpty(aoai["Endpoint"]))
 {
     var kb = builder.Services.AddKernel();
-    kb.AddAzureOpenAIChatCompletion(aoai["Deployment"] ?? "gpt-4o-mini", aoai["Endpoint"]!, aoai["ApiKey"]!);
+    var deployment = aoai["Deployment"] ?? "gpt-4o-mini";
+    // Key if provided, otherwise keyless Entra ID auth (managed identity in Azure).
+    if (!string.IsNullOrEmpty(aoai["ApiKey"]))
+        kb.AddAzureOpenAIChatCompletion(deployment, aoai["Endpoint"]!, aoai["ApiKey"]!);
+    else
+        kb.AddAzureOpenAIChatCompletion(deployment, aoai["Endpoint"]!, new Azure.Identity.DefaultAzureCredential());
     kb.Plugins.AddFromType<GardenInfoPlugin>("Garden");
     kb.Plugins.AddFromType<BookingPlugin>("Bookings");
 }

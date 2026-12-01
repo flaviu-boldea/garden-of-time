@@ -1,3 +1,6 @@
+// Backend base URL comes from config.js (empty = same origin).
+const API_BASE = (window.GARDEN_CONFIG?.apiBase ?? "").replace(/\/$/, "");
+
 const menuToggle = document.querySelector(".menu-toggle");
 const mainNav = document.querySelector("#main-nav");
 
@@ -62,7 +65,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
     add("user", message);
     let reply;
     try {
-      const r = await fetch("/api/chat", {
+      const r = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, history }),
@@ -80,7 +83,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
 (() => {
   const root = document.querySelector("[data-calendar]");
   if (!root) return;
-  const API = "https://gradina-timpului-api-cvgdb2ffa0bvemf4.centralus-01.azurewebsites.net/api/availability/";
+  const API = `${API_BASE}/api/availability/`;
   const grid = root.querySelector(".cal-grid");
   const title = root.querySelector(".cal-title");
   const status = root.querySelector(".cal-status");
