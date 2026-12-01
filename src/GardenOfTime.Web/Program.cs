@@ -29,7 +29,7 @@ if (!string.IsNullOrEmpty(aoai["Endpoint"]))
     kb.Plugins.AddFromType<BookingPlugin>("Bookings");
 }
 
-var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["https://sites.google.com"];
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins([.. corsOrigins, "https://wonderful-moss-0448b2d10.2.azurestaticapps.net", "https://gradinatimpului.ro", "https://www.gradinatimpului.ro"])
     .AllowAnyHeader().AllowAnyMethod()));
@@ -60,7 +60,7 @@ app.MapPost("/api/bookings", async (BookingRequest r, BookingService s) =>
     catch (BookingException e) { return Results.BadRequest(new { error = e.Message }); }
 });
 
-const string SystemPrompt = "You are the assistant of Grădina Timpului (Garden of Time) in La Boldici. Answer questions about the garden and the area using the provided functions, and help visitors book events: collect name, email, date, event type and guests, check availability, then create the booking. Reply in the user's language. Never invent facts.";
+const string SystemPrompt = "You are the assistant of Grădina Timpului (Garden of Time) in Buzaiel, Vama Buzăului. Their website is https://gradinatimpului.ro; refer visitors to it for details. Answer questions about the garden and the area using the provided functions, and help visitors book events: collect name, email, date, event type and guests, check availability, then create the booking. Reply in the user's language. Never invent facts.";
 
 app.MapPost("/api/chat", async (ChatRequest req, IServiceProvider sp) =>
 {
