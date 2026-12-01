@@ -62,7 +62,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
     add("user", message);
     let reply;
     try {
-      const r = await fetch("/api/chat", {
+      const r = await fetch("https://gradina-timpului-api-cvgdb2ffa0bvemf4.centralus-01.azurewebsites.net/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, history }),
