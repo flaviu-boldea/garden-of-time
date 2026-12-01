@@ -76,11 +76,19 @@ app.MapPost("/api/chat", async (ChatRequest req, IServiceProvider sp) =>
     }
     history.AddUserMessage(req.Message);
 
-    var result = await kernel.GetRequiredService<IChatCompletionService>().GetChatMessageContentAsync(
-        history,
-        new OpenAIPromptExecutionSettings { FunctionChoiceBehavior = FunctionChoiceBehavior.Auto() },
-        kernel);
-    return Results.Ok(new { reply = result.Content });
+    try
+    {
+        var result = await kernel.GetRequiredService<IChatCompletionService>().GetChatMessageContentAsync(
+            history,
+            new OpenAIPromptExecutionSettings { FunctionChoiceBehavior = FunctionChoiceBehavior.Auto() },
+            kernel);
+        return Results.Ok(new { reply = result.Content });
+    }
+    catch (Exception e)
+    {
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("Chat").LogError(e, "Chat completion failed");
+        return Results.Json(new { error = "Chatbot is temporarily unavailable." }, statusCode: 502);
+    }
 });
 
 app.Run();
