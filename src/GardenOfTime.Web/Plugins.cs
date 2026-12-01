@@ -5,13 +5,14 @@ namespace GardenOfTime.Web;
 
 public class GardenInfoPlugin(IConfiguration config)
 {
-    [KernelFunction, Description("Returns information about the Garden of Time (Grădina Timpului) in Buzaiel, Vama Buzăului: description, prices, events, contact.")]
-    public string GetGardenInfo() =>
-        config["Garden:Info"] ?? "Grădina Timpului (Garden of Time) is a nature retreat in Buzaiel, Vama Buzăului. Entry: adults 30 lei, children 5-14 years 15 lei, children under 5 free. Details: https://gradinatimpului.ro (pages: gradina.html, experiente.html, tarife.html, cum-ajungi.html, contact.html).";
+    static string Load(string file) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Knowledge", file));
 
-    [KernelFunction, Description("Returns information about the surrounding area: attractions, accommodation, directions.")]
-    public string GetAreaInfo() =>
-        config["Garden:AreaInfo"] ?? "No area information configured yet. Ask the garden owner.";
+    [KernelFunction, Description("Returns information about the Garden of Time (Grădina Timpului) in Buzaiel, Vama Buzăului: description, prices, activities, directions, booking.")]
+    public string GetGardenInfo() => config["Garden:Info"] ?? Load("garden.md");
+
+    [KernelFunction, Description("Returns information about the surrounding area: attractions, events, accommodation.")]
+    public string GetAreaInfo() => config["Garden:AreaInfo"] ?? Load("area.md");
 }
 
 public class BookingPlugin(BookingService bookings)
