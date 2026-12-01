@@ -87,7 +87,8 @@ app.MapPost("/api/chat", async (ChatRequest req, IServiceProvider sp) =>
     catch (Exception e)
     {
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("Chat").LogError(e, "Chat completion failed");
-        return Results.Json(new { error = "Chatbot is temporarily unavailable." }, statusCode: 502);
+        var expose = app.Configuration.GetValue<bool>("Chat:ExposeErrors");
+        return Results.Json(new { error = expose ? $"{e.GetType().Name}: {e.Message}" : "Chatbot is temporarily unavailable." }, statusCode: 502);
     }
 });
 
