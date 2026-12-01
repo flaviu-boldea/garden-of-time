@@ -15,7 +15,7 @@ else
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BookingService>();
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton<InstagramFeed>
+builder.Services.AddSingleton<InstagramFeed>();
 
 var aoai = builder.Configuration.GetSection("AzureOpenAI");
 if (!string.IsNullOrEmpty(aoai["Endpoint"]))
