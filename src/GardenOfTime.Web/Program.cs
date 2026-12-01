@@ -14,6 +14,8 @@ else
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BookingService>();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<InstagramFeed>
 
 var aoai = builder.Configuration.GetSection("AzureOpenAI");
 if (!string.IsNullOrEmpty(aoai["Endpoint"]))
@@ -27,6 +29,7 @@ if (!string.IsNullOrEmpty(aoai["Endpoint"]))
         kb.AddAzureOpenAIChatCompletion(deployment, aoai["Endpoint"]!, new Azure.Identity.DefaultAzureCredential());
     kb.Plugins.AddFromType<GardenInfoPlugin>("Garden");
     kb.Plugins.AddFromType<BookingPlugin>("Bookings");
+    kb.Plugins.AddFromType<InstagramPlugin>("Instagram");
 }
 
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
