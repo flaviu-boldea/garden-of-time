@@ -5,9 +5,9 @@ namespace GardenOfTime.Web;
 
 public class GardenInfoPlugin(IConfiguration config)
 {
-    [KernelFunction, Description("Returns information about the Garden of Time (Grădina Timpului) in La Boldici: description, events, hours, contact.")]
+    [KernelFunction, Description("Returns information about the Garden of Time (Grădina Timpului) in Buzaiel, Vama Buzăului: description, prices, events, contact.")]
     public string GetGardenInfo() =>
-        config["Garden:Info"] ?? "Grădina Timpului (Garden of Time) is a garden in La Boldici hosting events. Details: https://sites.google.com/view/gradinatimpului-laboldici/acasa";
+        config["Garden:Info"] ?? "Grădina Timpului (Garden of Time) is a nature retreat in Buzaiel, Vama Buzăului. Entry: adults 30 lei, children 5-14 years 15 lei, children under 5 free. Details: https://gradinatimpului.ro (pages: gradina.html, experiente.html, tarife.html, cum-ajungi.html, contact.html).";
 
     [KernelFunction, Description("Returns information about the surrounding area: attractions, accommodation, directions.")]
     public string GetAreaInfo() =>
