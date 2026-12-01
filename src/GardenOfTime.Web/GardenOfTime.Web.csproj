@@ -12,4 +12,8 @@
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.81.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Knowledge\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
