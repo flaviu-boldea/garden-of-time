@@ -3,12 +3,9 @@ description: Propune un articol pentru Grădina Timpului.
 title: "Articol: "
 labels: ["articol"]
 body:
-  - type: input
-    id: titlu
+  - type: markdown
     attributes:
-      label: Titlul articolului
-    validations:
-      required: true
+      value: Titlul articolului este titlul issue-ului de mai sus; scrie-l după „Articol:”.
   - type: textarea
     id: rezumat
     attributes:

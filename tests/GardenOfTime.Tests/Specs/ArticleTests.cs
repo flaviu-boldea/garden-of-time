@@ -43,9 +43,10 @@ public class ArticleTests
         Assert.True(File.Exists(path));
         var form = File.ReadAllText(path);
         Assert.Matches(@"(?m)^labels:\s*\[\s*[""']?articol[""']?\s*\]\s*$", form);
+        Assert.Matches(@"(?m)^title:\s*[""']Articol: [""']\s*$", form);
         foreach (var (id, type, required) in new[]
         {
-            ("titlu", "input", true), ("rezumat", "textarea", true),
+            ("rezumat", "textarea", true),
             ("text", "textarea", true), ("data", "input", true),
             ("fotografii", "textarea", true), ("alt", "textarea", true),
             ("surse", "textarea", false), ("serie", "input", false)
