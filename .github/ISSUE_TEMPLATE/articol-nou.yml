@@ -1,0 +1,57 @@
+name: Articol nou
+description: Propune un articol pentru Grădina Timpului.
+title: "Articol: "
+labels: ["articol"]
+body:
+  - type: input
+    id: titlu
+    attributes:
+      label: Titlul articolului
+    validations:
+      required: true
+  - type: textarea
+    id: rezumat
+    attributes:
+      label: Rezumat
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Textul articolului
+    validations:
+      required: true
+  - type: input
+    id: data
+    attributes:
+      label: Data publicării
+      description: Folosește formatul AAAA-LL-ZZ.
+      placeholder: AAAA-LL-ZZ
+    validations:
+      required: true
+  - type: textarea
+    id: fotografii
+    attributes:
+      label: Fotografii
+      description: Trage fotografiile în acest câmp sau atașează-le; indică ordinea dorită. În articol, folosește variantele WebP generate de workflow lângă fotografiile originale.
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: Text alternativ pentru fotografii
+      description: Scrie câte o descriere (alt) pentru fiecare fotografie.
+    validations:
+      required: true
+  - type: textarea
+    id: surse
+    attributes:
+      label: Surse (opțional)
+    validations:
+      required: false
+  - type: input
+    id: serie
+    attributes:
+      label: Serie (opțional)
+    validations:
+      required: false
