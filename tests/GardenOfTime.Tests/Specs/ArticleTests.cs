@@ -36,6 +36,29 @@ public class ArticleTests
         DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM yyyy", Romanian);
 
     [Fact]
+    [Spec("GOT-003.16")]
+    public void Article_issue_form_has_the_required_fields_and_label()
+    {
+        var path = Path.Combine(Root, ".github", "ISSUE_TEMPLATE", "articol-nou.yml");
+        Assert.True(File.Exists(path));
+        var form = File.ReadAllText(path);
+        Assert.Matches(@"(?m)^labels:\s*\[\s*[""']?articol[""']?\s*\]\s*$", form);
+        foreach (var (id, type, required) in new[]
+        {
+            ("titlu", "input", true), ("rezumat", "textarea", true),
+            ("text", "textarea", true), ("data", "input", true),
+            ("fotografii", "textarea", true), ("alt", "textarea", true),
+            ("surse", "textarea", false), ("serie", "input", false)
+        })
+        {
+            var field = Assert.Single(Regex.Split(form, @"(?m)^  - type: ").Skip(1),
+                block => Regex.IsMatch(block, $@"(?m)^    id: {id}\s*$"));
+            Assert.StartsWith(type + "\n", field.Replace("\r\n", "\n"));
+            Assert.Matches($@"(?m)^      required: {required.ToString().ToLowerInvariant()}\s*$", field);
+        }
+    }
+
+    [Fact]
     [Spec("GOT-003.1")]
     [Spec("GOT-003.2")]
     public void Article_pages_are_romanian_and_slugs_are_unique_and_derived_from_titles()
