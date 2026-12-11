@@ -1,0 +1,15 @@
+.article-heading { max-width: 900px; }
+.article-heading h1 { font-size: clamp(40px, 6vw, 72px); }
+.article-copy { max-width: 720px; margin: 0 auto; }
+.article-copy p { line-height: 1.9; }
+.article-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 40px 0; }
+.article-gallery figure { margin: 0; }
+.article-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.article-gallery figcaption { margin-top: 8px; color: #687367; font: italic 12px var(--serif); }
+.article-list { display: grid; gap: 32px; }
+.article-list-item { display: grid; grid-template-columns: minmax(0, 1fr) 2fr; gap: 32px; align-items: center; }
+.article-list-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.article-list-item h2 { font-size: clamp(30px, 4vw, 48px); }
+@media (max-width: 680px) {
+  .article-gallery, .article-list-item { grid-template-columns: 1fr; }
+}

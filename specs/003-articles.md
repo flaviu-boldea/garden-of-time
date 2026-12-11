@@ -10,26 +10,26 @@ turns it into static pages in a pull request, and she approves the merge to publ
 ## Acceptance criteria
 
 ### Pages
-1. **GOT-003.1** [draft] Each article is a static page at `/articole/<slug>/` (file `articole/<slug>/index.html` under `wwwroot`), with `<html lang="ro">`.
-2. **GOT-003.2** [draft] The slug is lowercase ASCII derived from the title (diacritics removed, words separated by `-`) and is unique across articles; on a collision the agent appends `-2`, `-3`, and so on.
-3. **GOT-003.3** [draft] An article page shows the title, publication date in Romanian format, the body text and its photos, and uses the site header, footer and design system.
-4. **GOT-003.4** [draft] An article may contain several photos (for example four) shown as a gallery; the first photo is the cover.
-5. **GOT-003.5** [draft] Every photo has non-empty alt text and may have a caption.
+1. **GOT-003.1** Each article is a static page at `/articole/<slug>/` (file `articole/<slug>/index.html` under `wwwroot`), with `<html lang="ro">`.
+2. **GOT-003.2** The slug is lowercase ASCII derived from the title (diacritics removed, words separated by `-`) and is unique across articles; on a collision the agent appends `-2`, `-3`, and so on.
+3. **GOT-003.3** An article page shows the title, publication date in Romanian format, the body text and its photos, and uses the site header, footer and design system.
+4. **GOT-003.4** An article may contain several photos (for example four) shown as a gallery; the first photo is the cover.
+5. **GOT-003.5** Every photo has non-empty alt text and may have a caption.
 6. **GOT-003.6** [draft] An article may list sources ("Surse") as links; the section is omitted when there are none.
 7. **GOT-003.7** [draft] An article may optionally belong to a series (name and number, for example "Rețeta de natură, 1 din 8"); articles without a series render normally.
 
 ### Index, feed and metadata
-8. **GOT-003.8** [draft] `articole/index.html` lists every article, newest first, with title, date, summary, cover image and a link to the article.
-9. **GOT-003.9** [draft] `articole/articles.json` is the single list of articles (slug, title, date, summary, cover); the index and the RSS feed are consistent with it.
-10. **GOT-003.10** [draft] `articole/rss.xml` is a valid RSS 2.0 feed with one item per article.
-11. **GOT-003.11** [draft] Each article page has title, description and Open Graph tags (title, description, cover image) for sharing; the cover image URL is absolute, on the production domain.
+8. **GOT-003.8** `articole/index.html` lists every article, newest first, with title, date, summary, cover image and a link to the article.
+9. **GOT-003.9** `articole/articles.json` is the single list of articles (slug, title, date, summary, cover); the index and the RSS feed are consistent with it.
+10. **GOT-003.10** `articole/rss.xml` is a valid RSS 2.0 feed with one item per article.
+11. **GOT-003.11** Each article page has title, description and Open Graph tags (title, description, cover image) for sharing; the cover image URL is absolute, on the production domain.
 
 ### Images
 12. **GOT-003.12** [draft] Photos are stored next to the article as WebP, at most 1600 px wide (see GOT-003.23).
 
 ### Indexing while the site is under construction
-13. **GOT-003.13** [draft] Every URL except `construction.html` is served with `X-Robots-Tag: noindex, nofollow`, including article pages (directory URLs), the articles index, images and the RSS feed. The header is set in `globalHeaders` of `staticwebapp.config.json`, and a `construction.html` route clears it.
-14. **GOT-003.14** [draft] Until launch there is no `sitemap.xml` and no `robots.txt` (a `Disallow` would stop crawlers from seeing `noindex`); the RSS feed is generated but not linked from any page.
+13. **GOT-003.13** Every URL except `construction.html` is served with `X-Robots-Tag: noindex, nofollow`, including article pages (directory URLs), the articles index, images and the RSS feed. The header is set in `globalHeaders` of `staticwebapp.config.json`, and a `construction.html` route clears it.
+14. **GOT-003.14** Until launch there is no `sitemap.xml` and no `robots.txt` (a `Disallow` would stop crawlers from seeing `noindex`); the RSS feed is generated but not linked from any page.
 15. **GOT-003.15** [draft] A launch checklist documents the steps to enable indexing: remove the global `noindex` header, create `sitemap.xml` (existing pages plus all articles from `articles.json`), add `robots.txt` pointing to it, link the RSS feed.
 
 ### Publishing workflow
@@ -38,7 +38,7 @@ turns it into static pages in a pull request, and she approves the merge to publ
 18. **GOT-003.18** [draft] The agent opens a pull request that adds the article folder and updates `articles.json`, the index and the RSS feed; it does not change other pages, workflows or configuration files.
 19. **GOT-003.19** [draft] Each pull request gets a preview environment so the owner can review the article before merging; the owner first clicks "Approve and run workflows" on the PR (manual check).
 20. **GOT-003.20** [draft] Merging to `main` publishes the article through the existing Azure Static Web Apps workflow; `main` requires the owner's approval (manual check).
-21. **GOT-003.21** [draft] A test fails when an article folder is missing from `articles.json`, or when an entry is missing from the index page or the RSS feed.
+21. **GOT-003.21** A test fails when an article folder is missing from `articles.json`, or when an entry is missing from the index page or the RSS feed.
 22. **GOT-003.22** [draft] The assignment workflow runs only when the issue author is the repository owner or a collaborator (checked with the author association); issues from anyone else are ignored.
 23. **GOT-003.23** [draft] A GitHub Actions workflow converts photos added in a pull request to WebP and resizes them to at most 1600 px wide, so the owner can upload full-size photos.
 

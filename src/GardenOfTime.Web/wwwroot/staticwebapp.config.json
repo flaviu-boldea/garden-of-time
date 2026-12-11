@@ -1,10 +1,10 @@
 {
   "routes": [
     { "route": "/", "rewrite": "/construction.html" },
-    { "route": "/construction.html" },
-    { "route": "/*.html", "headers": { "X-Robots-Tag": "noindex, nofollow" } }
+    { "route": "/construction.html", "headers": { "X-Robots-Tag": "" } }
   ],
   "globalHeaders": {
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Robots-Tag": "noindex, nofollow"
   }
 }
