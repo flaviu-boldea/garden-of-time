@@ -4,7 +4,13 @@ on:
   issues:
     types: [labeled]
 
-permissions: {}
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: articol-${{ github.event.issue.number }}
+  cancel-in-progress: false
 
 jobs:
   assign:
@@ -14,11 +20,116 @@ jobs:
        github.event.issue.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Download and validate photos
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+          MAGICK_MEMORY_LIMIT: 256MiB
+          MAGICK_MAP_LIMIT: 512MiB
+          MAGICK_DISK_LIMIT: 1GiB
+        run: |
+          python3 - <<'PY'
+          import email.message
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import urllib.parse
+          import urllib.request
+
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  url = urllib.parse.urlsplit(newurl)
+                  if (url.scheme != "https" or url.hostname not in {
+                      "github.com", "github-production-user-asset-6210df.s3.amazonaws.com"
+                  } or url.username or url.password or url.port not in (None, 443)):
+                      raise ValueError("Unexpected attachment redirect")
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+          urls = re.findall(
+              r"https://github\.com/user-attachments/assets/[A-Za-z0-9-]+(?=$|[\s<>\"')\]])",
+              os.environ["ISSUE_BODY"],
+          )
+          if not urls:
+              raise SystemExit("No issue attachments found")
+          number = os.environ["ISSUE_NUMBER"]
+          folder = Path("articole/_incoming") / number
+          folder.mkdir(parents=True, exist_ok=False)
+          opener = urllib.request.build_opener(SafeRedirect())
+          names = []
+          for index, url in enumerate(urls, 1):
+              with opener.open(url, timeout=30) as response:
+                  disposition = email.message.Message()
+                  disposition["content-disposition"] = response.headers.get("Content-Disposition", "")
+                  original = disposition.get_filename() or ""
+                  data = response.read(20 * 1024 * 1024 + 1)
+              if len(data) > 20 * 1024 * 1024:
+                  raise ValueError("Attachment exceeds 20 MiB")
+              temporary = folder / f"{index:02}.download"
+              temporary.write_bytes(data)
+              image_format = subprocess.check_output(
+                  ["identify", "-format", "%m", f"{temporary}[0]"], timeout=60
+              ).decode("ascii").upper()
+              extensions = {"JPEG": {".jpg", ".jpeg"}, "PNG": {".png"}, "WEBP": {".webp"}}
+              defaults = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+              if image_format not in extensions:
+                  raise ValueError("Unsupported image format")
+              extension = Path(original).suffix.lower()
+              if extension not in extensions[image_format]:
+                  extension = defaults[image_format]
+              name = f"{index:02}{extension}"
+              temporary.rename(folder / name)
+              names.append(name)
+          branch = f"articol-{number}-photos"
+          message = (
+              f"Fotografiile sunt pregătite în ramura `{branch}`, în `{folder}/`:\n"
+              + "".join(f"- `{name}`\n" for name in names)
+              + "\nCopilot: pornește din această ramură, mută fotografiile în dosarul articolului, "
+              "folosește variantele WebP și șterge dosarul de staging în PR. "
+              "PR-ul trebuie să aibă baza `main` înainte de merge."
+          )
+          Path(os.environ["RUNNER_TEMP"], "article-photos-comment").write_text(message)
+          PY
+      - name: Commit and push photos
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_PAT }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git checkout -b "articol-$ISSUE_NUMBER-photos"
+          git add -- "articole/_incoming/$ISSUE_NUMBER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Stage photos for article issue $ISSUE_NUMBER"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/articol-$ISSUE_NUMBER-photos"
+      - name: Describe staged photos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" --body-file "$RUNNER_TEMP/article-photos-comment"
       - name: Assign Copilot
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          printf '%s\n' '{"assignees":["copilot-swe-agent[bot]"]}' |
+          jq -n --arg repo "$REPOSITORY" --arg branch "articol-$ISSUE_NUMBER-photos" \
+            '{assignees:["copilot-swe-agent[bot]"], agent_assignment:{target_repo:$repo, base_branch:$branch, custom_instructions:"Move the staged photos into the article folder, use WebP, and delete the staging folder in the article PR. Retarget the PR to main before merging."}}' |
             gh api --method POST "repos/$REPOSITORY/issues/$ISSUE_NUMBER/assignees" --input -
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" --body \
+            "Pregătirea fotografiilor sau atribuirea a eșuat. Verifică jurnalul Actions; Copilot nu trebuie atribuit manual înainte de pregătirea fotografiilor."

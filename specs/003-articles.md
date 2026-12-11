@@ -45,6 +45,7 @@ turns it into static pages in a pull request, and she approves the merge to publ
 
 ## Notes
 - No CMS and no build step: the agent generates plain HTML from one article template.
+- The assignment workflow stages issue-attached photos on a branch because the agent cannot download the redirected attachments; the article PR removes the staging folder.
 - The owner needs a GitHub account with write access. Assigning Copilot costs premium requests on a paid Copilot plan.
 - GOT-003.17 is unverified: assigning Copilot from Actions is expected to need a token (PAT) of a user with a Copilot licence, not `GITHUB_TOKEN`. Verify before implementing; fallback is the maintainer assigning Copilot manually.
 - Languages: Romanian only for now.

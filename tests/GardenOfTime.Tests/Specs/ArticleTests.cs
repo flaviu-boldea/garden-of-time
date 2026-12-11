@@ -36,6 +36,13 @@ public class ArticleTests
         DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM yyyy", Romanian);
 
     [Fact]
+    public void Staged_article_photos_are_not_in_the_pull_request_or_published_site()
+    {
+        Assert.False(Directory.Exists(Path.Combine(Root, "articole", "_incoming")));
+        Assert.False(Directory.Exists(Path.Combine(ArticlesDir, "_incoming")));
+    }
+
+    [Fact]
     [Spec("GOT-003.16")]
     public void Article_issue_form_has_the_required_fields_and_label()
     {
