@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Articole — Grădina Timpului</title>
+    <link>https://gradinatimpului.ro/articole/</link>
+    <description>Gânduri și povești din Grădina Timpului.</description>
+    <language>ro</language>
+    <item>
+      <title>Rețeta de natură, Dimensiunea 1 din 8: Liniștea</title>
+      <link>https://gradinatimpului.ro/articole/reteta-de-natura-dimensiunea-1-din-8-linistea/</link>
+      <guid isPermaLink="true">https://gradinatimpului.ro/articole/reteta-de-natura-dimensiunea-1-din-8-linistea/</guid>
+      <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
+      <description>O invitație la tihnă și la descoperirea liniștii în natură, prima dintre cele opt dimensiuni senzoriale ale spațiilor verzi.</description>
+    </item>
+  </channel>
+</rss>
