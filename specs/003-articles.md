@@ -41,6 +41,7 @@ turns it into static pages in a pull request, and she approves the merge to publ
 21. **GOT-003.21** A test fails when an article folder is missing from `articles.json`, or when an entry is missing from the index page or the RSS feed.
 22. **GOT-003.22** [draft] The assignment workflow runs only when the issue author is the repository owner or a collaborator (checked with the author association); issues from anyone else are ignored.
 23. **GOT-003.23** [draft] A GitHub Actions workflow converts photos added in a pull request to WebP and resizes them to at most 1600 px wide, so the owner can upload full-size photos.
+24. **GOT-003.24** The main navigation of every site page (except the `index.html` landing page) has an "Articole" link to the articles index; on the articles index it is the current page.
 
 ## Notes
 - No CMS and no build step: the agent generates plain HTML from one article template.
