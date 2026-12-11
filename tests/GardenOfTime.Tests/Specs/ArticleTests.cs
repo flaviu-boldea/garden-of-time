@@ -179,4 +179,17 @@ public class ArticleTests
         foreach (var html in Directory.EnumerateFiles(WebRoot, "*.html", SearchOption.AllDirectories))
             Assert.DoesNotMatch(new Regex("""(?:href|src)\s*=\s*["'][^"']*rss\.xml""", RegexOptions.IgnoreCase), File.ReadAllText(html));
     }
+
+    [Fact]
+    [Spec("GOT-003.24")]
+    public void Main_navigation_links_to_the_articles_index()
+    {
+        var pages = Directory.EnumerateFiles(WebRoot, "*.html", SearchOption.AllDirectories)
+            .Where(p => !string.Equals(Path.GetFileName(p), "index.html", StringComparison.OrdinalIgnoreCase) || Path.GetDirectoryName(p) != WebRoot)
+            .Where(p => File.ReadAllText(p).Contains("class=\"main-nav\"")).ToArray();
+        Assert.True(pages.Length >= 8);
+        foreach (var page in pages)
+            Assert.Matches("""<nav class="main-nav"[^>]*>(?:(?!</nav>).)*<a href="/?articole/"[^>]*>Articole</a>""",
+                File.ReadAllText(page).Replace("\r", "").Replace("\n", " "));
+    }
 }
