@@ -33,7 +33,7 @@ turns it into static pages in a pull request, and she approves the merge to publ
 15. **GOT-003.15** [draft] A launch checklist documents the steps to enable indexing: remove the global `noindex` header, create `sitemap.xml` (existing pages plus all articles from `articles.json`), add `robots.txt` pointing to it, link the RSS feed.
 
 ### Publishing workflow
-16. **GOT-003.16** The repository has an issue form (`.github/ISSUE_TEMPLATE/articol-nou.yml`) with fields: title, summary, text, publication date, photos (drag and drop) with alt text, optional sources, optional series. It applies the label `articol`.
+16. **GOT-003.16** The repository has an issue form (`.github/ISSUE_TEMPLATE/articol-nou.yml`) with fields: summary, text, publication date, photos (drag and drop) with alt text, optional sources, optional series. The article title is the issue title, prefilled with "Articol: " (the prefix is not part of the title). It applies the label `articol`.
 17. **GOT-003.17** [draft] A GitHub Actions workflow assigns Copilot to an issue when the label `articol` is added (manual check).
 18. **GOT-003.18** [draft] The agent opens a pull request that adds the article folder and updates `articles.json`, the index and the RSS feed; it does not change other pages, workflows or configuration files.
 19. **GOT-003.19** [draft] Each pull request gets a preview environment so the owner can review the article before merging; the owner first clicks "Approve and run workflows" on the PR (manual check).

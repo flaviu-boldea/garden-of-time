@@ -2,7 +2,7 @@
 
 ## Pași
 
-1. În GitHub, deschide **Issues → New issue → Articol nou**. Completează titlul, rezumatul, textul și data; trage fotografiile în formular și scrie o descriere alternativă pentru fiecare. Adaugă sursele și seria dacă este cazul.
+1. În GitHub, deschide **Issues → New issue → Articol nou**. Completează titlul (în câmpul de titlu al issue-ului, după „Articol:”), rezumatul, textul și data; trage fotografiile în formular și scrie o descriere alternativă pentru fiecare. Adaugă sursele și seria dacă este cazul.
 2. Trimite formularul și așteaptă ca Copilot să deschidă un pull request (PR). Numai issue-urile create de proprietar sau de un colaborator pot porni atribuirea automată. Dacă atribuirea nu funcționează, atribuie issue-ul manual lui Copilot.
 3. În PR, apasă **Approve and run workflows**. Așteaptă conversia fotografiilor, testele și publicarea previzualizării Azure. Dacă se adaugă un commit de conversie, așteaptă și rulările declanșate de acesta.
 4. Deschide linkul de previzualizare din PR și verifică textul, ordinea fotografiilor, descrierile și afișarea articolului. După verificări și aprobările necesare, apasă **Merge** pentru publicare.
