@@ -1,0 +1,182 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace GardenOfTime.Tests.Specs;
+
+public class ArticleTests
+{
+    private const string Origin = "https://gradinatimpului.ro";
+    private static readonly string Root = FindRoot();
+    private static readonly string WebRoot = Path.Combine(Root, "src", "GardenOfTime.Web", "wwwroot");
+    private static readonly string ArticlesDir = Path.Combine(WebRoot, "articole");
+    private static readonly CultureInfo Romanian = CultureInfo.GetCultureInfo("ro-RO");
+
+    private record Article(string Slug, string Title, string Date, string Summary, string Cover);
+
+    private static string FindRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "specs", "_template.md"))) return dir.FullName;
+        throw new DirectoryNotFoundException("Repository root not found.");
+    }
+
+    private static Article[] Articles() =>
+        JsonSerializer.Deserialize<Article[]>(File.ReadAllText(Path.Combine(ArticlesDir, "articles.json")),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+
+    private static string ArticleUrl(string slug) => $"/articole/{slug}/";
+    private static XDocument Page(string path) => XDocument.Load(path);
+    private static string Attr(XElement element, string name) => (string?)element.Attribute(name) ?? "";
+    private static bool HasClass(XElement element, string name) =>
+        Attr(element, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(name);
+    private static string DateText(string date) =>
+        DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM yyyy", Romanian);
+
+    [Fact]
+    [Spec("GOT-003.1")]
+    [Spec("GOT-003.2")]
+    public void Article_pages_are_romanian_and_slugs_are_unique_and_derived_from_titles()
+    {
+        var articles = Articles();
+        Assert.NotEmpty(articles);
+        Assert.Equal(articles.Length, articles.Select(a => a.Slug).Distinct(StringComparer.Ordinal).Count());
+        foreach (var article in articles)
+        {
+            var decomposed = article.Title.Normalize(NormalizationForm.FormD);
+            var ascii = new string(decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
+            var baseSlug = Regex.Replace(Regex.Replace(ascii, "[^a-z0-9]+", "-"), "^-|-$", "");
+            Assert.Matches($"^{Regex.Escape(baseSlug)}(?:-(?:[2-9]|[1-9][0-9]+))?$", article.Slug);
+            var page = Page(Path.Combine(ArticlesDir, article.Slug, "index.html"));
+            Assert.Equal("ro", Attr(page.Root!, "lang"));
+        }
+    }
+
+    [Fact]
+    [Spec("GOT-003.3")]
+    [Spec("GOT-003.4")]
+    [Spec("GOT-003.5")]
+    [Spec("GOT-003.11")]
+    public void Article_photos_and_sharing_metadata_match_the_list()
+    {
+        foreach (var article in Articles())
+        {
+            var page = Page(Path.Combine(ArticlesDir, article.Slug, "index.html"));
+            Assert.Equal(article.Title, page.Descendants("h1").Single().Value);
+            var time = page.Descendants("time").Single();
+            Assert.Equal(article.Date, Attr(time, "datetime"));
+            Assert.Equal(DateText(article.Date), time.Value);
+            Assert.Contains(page.Descendants("div"), e => HasClass(e, "article-copy")
+                && e.Elements("p").Any(p => !string.IsNullOrWhiteSpace(p.Value)));
+            Assert.Contains(page.Descendants("header"), e => HasClass(e, "site-header"));
+            Assert.Contains(page.Descendants("footer"), e => HasClass(e, "site-footer"));
+            var gallery = Assert.Single(page.Descendants("div"), e => HasClass(e, "article-gallery"));
+            var images = gallery.Descendants("img").ToArray();
+            Assert.NotEmpty(images);
+            foreach (var image in page.Descendants("img"))
+            {
+                Assert.False(string.IsNullOrWhiteSpace(Attr(image, "alt")));
+                var src = Attr(image, "src");
+                Assert.True(File.Exists(Path.GetFullPath(Path.Combine(ArticlesDir, article.Slug, src))));
+            }
+            Assert.Equal(article.Cover, ArticleUrl(article.Slug) + Attr(images[0], "src"));
+            Assert.Contains(article.Title, page.Descendants("title").Single().Value);
+            string Meta(string key, string value) =>
+                Attr(page.Descendants("meta").Single(m => Attr(m, key) == value), "content");
+            Assert.Equal(article.Summary, Meta("name", "description"));
+            Assert.Equal(article.Title, Meta("property", "og:title"));
+            Assert.Equal(article.Summary, Meta("property", "og:description"));
+            Assert.Equal(Origin + article.Cover, Meta("property", "og:image"));
+        }
+    }
+
+    [Fact]
+    [Spec("GOT-003.8")]
+    [Spec("GOT-003.9")]
+    [Spec("GOT-003.10")]
+    [Spec("GOT-003.21")]
+    public void Index_feed_and_article_folders_match_the_single_list()
+    {
+        var articles = Articles();
+        var index = Page(Path.Combine(ArticlesDir, "index.html"));
+        Assert.Equal("ro", Attr(index.Root!, "lang"));
+        var cards = index.Descendants("article").Where(e => HasClass(e, "article-list-item")).ToArray();
+        var rss = XDocument.Load(Path.Combine(ArticlesDir, "rss.xml"));
+        Assert.Equal("rss", rss.Root!.Name.LocalName);
+        Assert.Equal("2.0", Attr(rss.Root, "version"));
+        var channel = Assert.Single(rss.Root.Elements("channel"));
+        Assert.All(new[] { "title", "link", "description" }, name => Assert.False(string.IsNullOrWhiteSpace((string?)channel.Element(name))));
+        var items = channel.Elements("item").ToArray();
+
+        var folders = Directory.GetDirectories(ArticlesDir).Select(Path.GetFileName).Cast<string>();
+        var cardUrls = cards.Select(c => Attr(c.Descendants("a").First(), "href"));
+        var itemUrls = items.Select(i => (string?)i.Element("link") ?? "");
+        Assert.True(ListsMatch(articles.Select(a => a.Slug), folders, cardUrls, itemUrls));
+        Assert.Equal(articles.OrderByDescending(a => a.Date, StringComparer.Ordinal).Select(a => ArticleUrl(a.Slug)), cardUrls);
+
+        foreach (var article in articles)
+        {
+            var card = Assert.Single(cards, c => Attr(c.Descendants("a").First(), "href") == ArticleUrl(article.Slug));
+            Assert.Equal(article.Title, card.Descendants("h2").Single().Value);
+            Assert.Contains(card.Descendants("p"), p => p.Value == article.Summary);
+            var time = card.Descendants("time").Single();
+            Assert.Equal(article.Date, Attr(time, "datetime"));
+            Assert.Equal(DateText(article.Date), time.Value);
+            Assert.Equal(article.Cover, Attr(card.Descendants("img").Single(), "src"));
+            var item = Assert.Single(items, i => (string?)i.Element("link") == Origin + ArticleUrl(article.Slug));
+            Assert.Equal(article.Title, (string?)item.Element("title"));
+            Assert.Equal(article.Summary, (string?)item.Element("description"));
+            Assert.Equal(Origin + ArticleUrl(article.Slug), (string?)item.Element("guid"));
+            var pubDate = DateTimeOffset.ParseExact((string)item.Element("pubDate")!, "r", CultureInfo.InvariantCulture);
+            Assert.Equal(article.Date, pubDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+    }
+
+    private static bool ListsMatch(IEnumerable<string> slugs, IEnumerable<string> folders, IEnumerable<string> cards, IEnumerable<string> items)
+    {
+        var expected = slugs.Select(ArticleUrl).Order(StringComparer.Ordinal).ToArray();
+        return expected.SequenceEqual(folders.Select(ArticleUrl).Order(StringComparer.Ordinal))
+            && expected.SequenceEqual(cards.Order(StringComparer.Ordinal))
+            && expected.SequenceEqual(items.Select(url => url.StartsWith(Origin, StringComparison.Ordinal) ? url[Origin.Length..] : url).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [Spec("GOT-003.21")]
+    [InlineData("folder")]
+    [InlineData("index")]
+    [InlineData("rss")]
+    public void Missing_entries_are_detected(string missing)
+    {
+        string[] slugs = ["exemplu"];
+        string[] folders = missing == "folder" ? ["exemplu", "omitted"] : ["exemplu"];
+        string[] cards = missing == "index" ? [] : [ArticleUrl("exemplu")];
+        string[] items = missing == "rss" ? [] : [Origin + ArticleUrl("exemplu")];
+        Assert.False(ListsMatch(slugs, folders, cards, items));
+    }
+
+    [Fact]
+    [Spec("GOT-003.13")]
+    public void Noindex_is_global_except_for_the_construction_page()
+    {
+        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(WebRoot, "staticwebapp.config.json")));
+        var root = config.RootElement;
+        Assert.Equal("noindex, nofollow", root.GetProperty("globalHeaders").GetProperty("X-Robots-Tag").GetString());
+        var routes = root.GetProperty("routes").EnumerateArray().ToArray();
+        var construction = Assert.Single(routes, route => route.GetProperty("route").GetString() == "/construction.html");
+        Assert.Equal("", construction.GetProperty("headers").GetProperty("X-Robots-Tag").GetString());
+        Assert.DoesNotContain(routes, route => route.GetProperty("route").GetString() != "/construction.html"
+            && route.TryGetProperty("headers", out var headers) && headers.TryGetProperty("X-Robots-Tag", out _));
+    }
+
+    [Fact]
+    [Spec("GOT-003.14")]
+    public void Indexing_files_and_feed_links_are_absent_before_launch()
+    {
+        Assert.False(File.Exists(Path.Combine(WebRoot, "robots.txt")));
+        Assert.False(File.Exists(Path.Combine(WebRoot, "sitemap.xml")));
+        foreach (var html in Directory.EnumerateFiles(WebRoot, "*.html", SearchOption.AllDirectories))
+            Assert.DoesNotMatch(new Regex("""(?:href|src)\s*=\s*["'][^"']*rss\.xml""", RegexOptions.IgnoreCase), File.ReadAllText(html));
+    }
+}
