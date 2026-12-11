@@ -33,7 +33,7 @@ body:
     id: fotografii
     attributes:
       label: Fotografii
-      description: Trage fotografiile în acest câmp sau atașează-le; indică ordinea dorită.
+      description: Trage fotografiile în acest câmp sau atașează-le; indică ordinea dorită. În articol, folosește variantele WebP generate de workflow lângă fotografiile originale.
     validations:
       required: true
   - type: textarea

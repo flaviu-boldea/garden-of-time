@@ -1,0 +1,24 @@
+name: Assign Copilot to article issues
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  assign:
+    if: >-
+      github.event.label.name == 'articol' &&
+      (github.event.issue.author_association == 'OWNER' ||
+       github.event.issue.author_association == 'COLLABORATOR')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign Copilot
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_PAT }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          printf '%s\n' '{"assignees":["copilot-swe-agent[bot]"]}' |
+            gh api --method POST "repos/$REPOSITORY/issues/$ISSUE_NUMBER/assignees" --input -
