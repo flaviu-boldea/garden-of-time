@@ -1,0 +1,29 @@
+name: Șterge un articol
+description: Cere eliminarea unui articol publicat.
+title: "Ștergere articol: "
+labels: ["articol-stergere"]
+body:
+  - type: markdown
+    attributes:
+      value: Indică adresa completă a articolului sau slug-ul său.
+  - type: input
+    id: articol
+    attributes:
+      label: URL-ul articolului sau slug
+      placeholder: https://.../articole/slug/ sau slug
+    validations:
+      required: true
+  - type: textarea
+    id: motiv
+    attributes:
+      label: Motiv (opțional)
+      description: Explică, dacă dorești, de ce trebuie eliminat articolul.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmare
+    attributes:
+      label: Confirmare
+      options:
+        - label: Confirm că articolul indicat trebuie șters din site.
+          required: true

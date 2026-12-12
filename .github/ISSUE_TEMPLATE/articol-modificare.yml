@@ -1,0 +1,51 @@
+name: Modifică un articol
+description: Cere o modificare la un articol publicat.
+title: "Modificare articol: "
+labels: ["articol-modificare"]
+body:
+  - type: markdown
+    attributes:
+      value: Indică adresa completă a articolului sau slug-ul său (de exemplu `reteta-de-natura-dimensiunea-1-din-8-linistea`).
+  - type: input
+    id: articol
+    attributes:
+      label: URL-ul articolului sau slug
+      placeholder: https://.../articole/slug/ sau slug
+    validations:
+      required: true
+  - type: textarea
+    id: modificari
+    attributes:
+      label: Modificările dorite
+      description: Spune clar ce trebuie schimbat și ce trebuie păstrat.
+    validations:
+      required: true
+  - type: textarea
+    id: text-nou
+    attributes:
+      label: Text nou sau înlocuitor (opțional)
+      description: Lasă necompletat dacă nu vrei să înlocuiești textul existent.
+    validations:
+      required: false
+  - type: input
+    id: data-noua
+    attributes:
+      label: Noua dată a publicării (opțional)
+      description: Completează numai dacă dorești schimbarea datei publicării. Fără o dată validă în acest câmp, data existentă va fi păstrată.
+      placeholder: YYYY-MM-DD
+    validations:
+      required: false
+  - type: textarea
+    id: fotografii-noi
+    attributes:
+      label: Fotografii noi (opțional)
+      description: Trage fotografiile aici în ordinea dorită. Poți adăuga descrieri în câmpul următor.
+    validations:
+      required: false
+  - type: textarea
+    id: descrieri-fotografii
+    attributes:
+      label: Descrieri ale fotografiilor (opțional)
+      description: Potrivește opțional descrierile cu ordinea fotografiilor. Copilot va scrie text alternativ potrivit și accesibil pentru fiecare imagine, folosind aceste descrieri dacă sunt oferite.
+    validations:
+      required: false

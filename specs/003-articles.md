@@ -11,7 +11,7 @@ turns it into static pages in a pull request, which is merged automatically to p
 
 ### Pages
 1. **GOT-003.1** Each article is a static page at `/articole/<slug>/` (file `articole/<slug>/index.html` under `wwwroot`), with `<html lang="ro">`.
-2. **GOT-003.2** The slug is lowercase ASCII derived from the title (diacritics removed, words separated by `-`) and is unique across articles; on a collision the agent appends `-2`, `-3`, and so on.
+2. **GOT-003.2** For a newly published article, the slug is lowercase ASCII derived from the title (diacritics removed, words separated by `-`) and is unique across articles; on a collision the agent appends `-2`, `-3`, and so on. The slug is assigned once at creation and remains the stable article identifier after title or publication-date changes; it is never recalculated from an edited title.
 3. **GOT-003.3** An article page shows the title, publication date in Romanian format, the body text and its photos, and uses the site header, footer and design system.
 4. **GOT-003.4** An article may have no photos or several photos shown as a gallery; the first photo is the cover.
 5. **GOT-003.5** Every photo has non-empty alt text and may have a caption.
