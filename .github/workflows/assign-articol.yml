@@ -24,8 +24,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Install ImageMagick
+        if: contains(github.event.issue.body, 'https://github.com/user-attachments/assets/')
         run: sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Download and validate photos
+        id: photos
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -57,7 +59,9 @@ jobs:
               os.environ["ISSUE_BODY"],
           )
           if not urls:
-              raise SystemExit("No issue attachments found")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("has_photos=false\n")
+              raise SystemExit(0)
           number = os.environ["ISSUE_NUMBER"]
           folder = Path("articole/_incoming") / number
           folder.mkdir(parents=True, exist_ok=False)
@@ -84,8 +88,17 @@ jobs:
               if extension not in extensions[image_format]:
                   extension = defaults[image_format]
               name = f"{index:02}{extension}"
-              temporary.rename(folder / name)
-              names.append(name)
+              original_path = folder / name
+              temporary.rename(original_path)
+              webp = folder / f"{index:02}.webp"
+              subprocess.run(
+                  ["convert", str(original_path), "-auto-orient", "-resize", "1600x>", str(webp) + ".tmp.webp"],
+                  check=True, timeout=60,
+              )
+              (folder / (webp.name + ".tmp.webp")).replace(webp)
+              if original_path != webp:
+                  original_path.unlink()
+              names.append(webp.name)
           branch = f"articol-{number}-photos"
           message = (
               f"Fotografiile sunt pregătite în ramura `{branch}`, în `{folder}/`:\n"
@@ -95,8 +108,11 @@ jobs:
               "PR-ul trebuie să aibă baza `main` înainte de merge."
           )
           Path(os.environ["RUNNER_TEMP"], "article-photos-comment").write_text(message)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("has_photos=true\n")
           PY
       - name: Commit and push photos
+        if: steps.photos.outputs.has_photos == 'true'
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -110,6 +126,7 @@ jobs:
           echo "::add-mask::$auth"
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/articol-$ISSUE_NUMBER-photos"
       - name: Describe staged photos
+        if: steps.photos.outputs.has_photos == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -120,9 +137,12 @@ jobs:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          HAS_PHOTOS: ${{ steps.photos.outputs.has_photos }}
         run: |
-          jq -n --arg repo "$REPOSITORY" --arg branch "articol-$ISSUE_NUMBER-photos" \
-            '{assignees:["copilot-swe-agent[bot]"], agent_assignment:{target_repo:$repo, base_branch:$branch, custom_instructions:"Move the staged photos into the article folder, use WebP, and delete the staging folder in the article PR. Retarget the PR to main before merging."}}' |
+          branch=main
+          if [ "$HAS_PHOTOS" = true ]; then branch="articol-$ISSUE_NUMBER-photos"; fi
+          jq -n --arg repo "$REPOSITORY" --arg branch "$branch" \
+            '{assignees:["copilot-swe-agent[bot]"], agent_assignment:{target_repo:$repo, base_branch:$branch, custom_instructions:"Follow docs/publicare-articole.md. Photos are optional; if staged, move the WebP files into the article folder and delete the staging folder. Write useful alt text for each photo. If there are no photos, omit the gallery and cover as described in the documentation."}}' |
             gh api --method POST "repos/$REPOSITORY/issues/$ISSUE_NUMBER/assignees" --input -
       - name: Report failure
         if: failure()
@@ -132,4 +152,4 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" --body \
-            "Pregătirea fotografiilor sau atribuirea a eșuat. Verifică jurnalul Actions; Copilot nu trebuie atribuit manual înainte de pregătirea fotografiilor."
+            "Pregătirea articolului sau atribuirea a eșuat. Verifică jurnalul Actions; dacă ai adăugat fotografii, acestea trebuie pregătite înainte de atribuirea manuală."

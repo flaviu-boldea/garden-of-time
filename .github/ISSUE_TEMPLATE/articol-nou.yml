@@ -29,17 +29,10 @@ body:
   - type: textarea
     id: fotografii
     attributes:
-      label: Fotografii
-      description: Trage fotografiile în acest câmp sau atașează-le; indică ordinea dorită. În articol, folosește variantele WebP generate de workflow lângă fotografiile originale.
+      label: Fotografii (opțional)
+      description: Trage fotografiile aici și indică ordinea dorită. Poți adăuga o scurtă descriere lângă fiecare fotografie.
     validations:
-      required: true
-  - type: textarea
-    id: alt
-    attributes:
-      label: Text alternativ pentru fotografii
-      description: Scrie câte o descriere (alt) pentru fiecare fotografie.
-    validations:
-      required: true
+      required: false
   - type: textarea
     id: surse
     attributes:

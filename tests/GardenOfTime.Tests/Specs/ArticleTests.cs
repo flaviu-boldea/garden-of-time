@@ -14,7 +14,7 @@ public class ArticleTests
     private static readonly string ArticlesDir = Path.Combine(WebRoot, "articole");
     private static readonly CultureInfo Romanian = CultureInfo.GetCultureInfo("ro-RO");
 
-    private record Article(string Slug, string Title, string Date, string Summary, string Cover);
+    private record Article(string Slug, string Title, string Date, string Summary, string? Cover);
 
     private static string FindRoot()
     {
@@ -34,6 +34,34 @@ public class ArticleTests
         Attr(element, "class").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(name);
     private static string DateText(string date) =>
         DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM yyyy", Romanian);
+
+    private static XElement[] AssertCover(Article article, XDocument page)
+    {
+        var galleries = page.Descendants("div").Where(e => HasClass(e, "article-gallery")).ToArray();
+        var images = galleries.SelectMany(g => g.Descendants("img")).ToArray();
+        var ogImages = page.Descendants("meta").Where(m => Attr(m, "property") == "og:image").ToArray();
+        if (article.Cover is null)
+        {
+            Assert.Empty(galleries);
+            Assert.Empty(ogImages);
+        }
+        else
+        {
+            Assert.Single(galleries);
+            Assert.NotEmpty(images);
+            Assert.Equal(article.Cover, ArticleUrl(article.Slug) + Attr(images[0], "src"));
+            Assert.Equal(Origin + article.Cover, Attr(Assert.Single(ogImages), "content"));
+        }
+        return images;
+    }
+
+    [Fact]
+    public void Article_without_photos_does_not_need_a_gallery_or_sharing_image()
+    {
+        var article = new Article("exemplu", "Exemplu", "2026-01-01", "Rezumat", null);
+        var page = XDocument.Parse("<html><head></head><body><p>Text</p></body></html>");
+        Assert.Empty(AssertCover(article, page));
+    }
 
     [Fact]
     public void Staged_article_photos_are_not_in_the_pull_request_or_published_site()
@@ -55,7 +83,7 @@ public class ArticleTests
         {
             ("rezumat", "textarea", true),
             ("text", "textarea", true), ("data", "input", true),
-            ("fotografii", "textarea", true), ("alt", "textarea", true),
+            ("fotografii", "textarea", false),
             ("surse", "textarea", false), ("serie", "input", false)
         })
         {
@@ -103,23 +131,19 @@ public class ArticleTests
                 && e.Elements("p").Any(p => !string.IsNullOrWhiteSpace(p.Value)));
             Assert.Contains(page.Descendants("header"), e => HasClass(e, "site-header"));
             Assert.Contains(page.Descendants("footer"), e => HasClass(e, "site-footer"));
-            var gallery = Assert.Single(page.Descendants("div"), e => HasClass(e, "article-gallery"));
-            var images = gallery.Descendants("img").ToArray();
-            Assert.NotEmpty(images);
+            AssertCover(article, page);
             foreach (var image in page.Descendants("img"))
             {
                 Assert.False(string.IsNullOrWhiteSpace(Attr(image, "alt")));
                 var src = Attr(image, "src");
                 Assert.True(File.Exists(Path.GetFullPath(Path.Combine(ArticlesDir, article.Slug, src))));
             }
-            Assert.Equal(article.Cover, ArticleUrl(article.Slug) + Attr(images[0], "src"));
             Assert.Contains(article.Title, page.Descendants("title").Single().Value);
             string Meta(string key, string value) =>
                 Attr(page.Descendants("meta").Single(m => Attr(m, key) == value), "content");
             Assert.Equal(article.Summary, Meta("name", "description"));
             Assert.Equal(article.Title, Meta("property", "og:title"));
             Assert.Equal(article.Summary, Meta("property", "og:description"));
-            Assert.Equal(Origin + article.Cover, Meta("property", "og:image"));
         }
     }
 
@@ -155,7 +179,11 @@ public class ArticleTests
             var time = card.Descendants("time").Single();
             Assert.Equal(article.Date, Attr(time, "datetime"));
             Assert.Equal(DateText(article.Date), time.Value);
-            Assert.Equal(article.Cover, Attr(card.Descendants("img").Single(), "src"));
+            var cardImages = card.Descendants("img").ToArray();
+            if (article.Cover is null)
+                Assert.Empty(cardImages);
+            else
+                Assert.Equal(article.Cover, Attr(Assert.Single(cardImages), "src"));
             var item = Assert.Single(items, i => (string?)i.Element("link") == Origin + ArticleUrl(article.Slug));
             Assert.Equal(article.Title, (string?)item.Element("title"));
             Assert.Equal(article.Summary, (string?)item.Element("description"));
