@@ -6,6 +6,13 @@
     <description>Gânduri și povești din Grădina Timpului.</description>
     <language>ro</language>
     <item>
+      <title>Test pt noul articol</title>
+      <link>https://gradinatimpului.ro/articole/test-pt-noul-articol/</link>
+      <guid isPermaLink="true">https://gradinatimpului.ro/articole/test-pt-noul-articol/</guid>
+      <pubDate>Sun, 12 Dec 2027 00:00:00 GMT</pubDate>
+      <description>Test pt noul articol</description>
+    </item>
+    <item>
       <title>Rețeta de natură, Dimensiunea 1 din 8: Liniștea</title>
       <link>https://gradinatimpului.ro/articole/reteta-de-natura-dimensiunea-1-din-8-linistea/</link>
       <guid isPermaLink="true">https://gradinatimpului.ro/articole/reteta-de-natura-dimensiunea-1-din-8-linistea/</guid>
