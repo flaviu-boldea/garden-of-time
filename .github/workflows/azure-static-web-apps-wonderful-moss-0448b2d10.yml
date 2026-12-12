@@ -14,6 +14,7 @@ on:
       - 'src/GardenOfTime.Web/wwwroot/articole/rss.xml'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/index.html'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/*.webp'
+      - 'content/social/**'
 
 jobs:
   build_and_deploy_job:

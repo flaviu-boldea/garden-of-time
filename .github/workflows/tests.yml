@@ -9,6 +9,7 @@ on:
       - 'src/GardenOfTime.Web/wwwroot/articole/rss.xml'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/index.html'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/*.webp'
+      - 'content/social/**'
   pull_request:
     paths-ignore:
       - 'src/GardenOfTime.Web/wwwroot/articole/index.html'
@@ -16,6 +17,7 @@ on:
       - 'src/GardenOfTime.Web/wwwroot/articole/rss.xml'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/index.html'
       - 'src/GardenOfTime.Web/wwwroot/articole/*/*.webp'
+      - 'content/social/**'
 
 jobs:
   test:
@@ -29,3 +31,5 @@ jobs:
         run: dotnet test tests/GardenOfTime.Tests/GardenOfTime.Tests.csproj --configuration Release --logger "console;verbosity=normal"
       - name: Test article publishing safeguards
         run: node --test tests/article-publish.test.cjs
+      - name: Test article request forms and assignment
+        run: node --test tests/article-requests.test.cjs tests/article-edit-delete-publish.test.cjs

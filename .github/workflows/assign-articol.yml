@@ -15,7 +15,9 @@ concurrency:
 jobs:
   assign:
     if: >-
-      github.event.label.name == 'articol' &&
+      (github.event.label.name == 'articol' ||
+       github.event.label.name == 'articol-modificare' ||
+       github.event.label.name == 'articol-stergere') &&
       (github.event.issue.author_association == 'OWNER' ||
        github.event.issue.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
@@ -23,11 +25,91 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check that the requested article exists
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+          REQUEST_TYPE: ${{ github.event.label.name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          request_type = os.environ["REQUEST_TYPE"]
+          if request_type == "articol":
+              exists = True
+          else:
+              body = os.environ["ISSUE_BODY"]
+              target_fields = list(re.finditer(
+                  r"(?m)^### URL-ul articolului sau slug[ \t]*\r?\n+(.+?)(?=\r?\n### |\Z)",
+                  body,
+                  re.DOTALL,
+              ))
+              reason = None
+              if len(target_fields) != 1:
+                  slug = ""
+                  reason = "Câmpul URL-ul articolului sau slug lipsește sau apare de mai multe ori."
+              else:
+                  value = target_fields[0].group(1).strip()
+                  url_match = re.fullmatch(
+                      r"https://gradinatimpului\.ro/articole/([a-z0-9]+(?:-[a-z0-9]+)*)"
+                      r"/?(?:\?[^\s#]*)?(?:#[^\s]*)?",
+                      value,
+                  )
+                  slug = url_match.group(1) if url_match else value
+                  if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+                      slug = ""
+                      reason = "URL-ul sau slug-ul articolului este invalid."
+              article_root = Path("src/GardenOfTime.Web/wwwroot/articole")
+              exists = False
+              if reason is None:
+                  try:
+                      articles = json.loads((article_root / "articles.json").read_text(encoding="utf-8"))
+                  except (OSError, json.JSONDecodeError):
+                      articles = None
+                  if not isinstance(articles, list):
+                      reason = "Lista articolelor nu poate fi verificată."
+                  else:
+                      matches = sum(isinstance(item, dict) and item.get("slug") == slug for item in articles)
+                      if matches != 1:
+                          reason = (
+                              "Slug-ul nu identifică niciun articol publicat."
+                              if matches == 0
+                              else "Slug-ul identifică mai multe intrări și este ambiguu."
+                          )
+                      elif not (article_root / slug / "index.html").is_file():
+                          reason = "Pagina articolului nu există."
+                      else:
+                          exists = True
+              if not exists:
+                  message = (
+                      "<!-- article-request-missing -->\n"
+                      f"Ținta cererii este invalidă, inexistentă sau ambiguă: {reason} "
+                      "Verifică URL-ul sau slug-ul și trimite din nou cererea; "
+                      "Copilot nu a fost atribuit și nu va fi creat un PR."
+                  )
+                  subprocess.run(
+                      ["gh", "issue", "comment", os.environ["ISSUE_NUMBER"],
+                       "--repo", os.environ["REPOSITORY"], "--body", message],
+                      check=True,
+                  )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"article_exists={'true' if exists else 'false'}\n")
+          PY
       - name: Install ImageMagick
-        if: contains(github.event.issue.body, 'https://github.com/user-attachments/assets/')
+        if: >-
+          steps.target.outputs.article_exists == 'true' &&
+          contains(github.event.issue.body, 'https://github.com/user-attachments/assets/')
         run: sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Download and validate photos
         id: photos
+        if: steps.target.outputs.article_exists == 'true'
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -112,7 +194,7 @@ jobs:
               output.write("has_photos=true\n")
           PY
       - name: Commit and push photos
-        if: steps.photos.outputs.has_photos == 'true'
+        if: steps.target.outputs.article_exists == 'true' && steps.photos.outputs.has_photos == 'true'
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -126,23 +208,40 @@ jobs:
           echo "::add-mask::$auth"
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/articol-$ISSUE_NUMBER-photos"
       - name: Describe staged photos
-        if: steps.photos.outputs.has_photos == 'true'
+        if: steps.target.outputs.article_exists == 'true' && steps.photos.outputs.has_photos == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: gh issue comment "$ISSUE_NUMBER" --repo "$REPOSITORY" --body-file "$RUNNER_TEMP/article-photos-comment"
       - name: Assign Copilot
+        if: steps.target.outputs.article_exists == 'true'
         env:
           GH_TOKEN: ${{ secrets.COPILOT_PAT }}
           REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           HAS_PHOTOS: ${{ steps.photos.outputs.has_photos }}
+          REQUEST_TYPE: ${{ github.event.label.name }}
         run: |
           branch=main
           if [ "$HAS_PHOTOS" = true ]; then branch="articol-$ISSUE_NUMBER-photos"; fi
-          jq -n --arg repo "$REPOSITORY" --arg branch "$branch" \
-            '{assignees:["copilot-swe-agent[bot]"], agent_assignment:{target_repo:$repo, base_branch:$branch, custom_instructions:"Follow docs/publicare-articole.md. Photos are optional; if staged, move the WebP files into the article folder and delete the staging folder. Write useful alt text for each photo. If there are no photos, omit the gallery and cover as described in the documentation."}}' |
+          case "$REQUEST_TYPE" in
+            articol)
+              instructions="Follow docs/publicare-articole.md to create the requested new article. Photos are optional; if staged, move the WebP files into the article folder and delete the staging folder. Use the supplied photo descriptions when present and write useful, accessible alt text for every image. If there are no photos, omit the gallery and cover as described in the documentation."
+              ;;
+            articol-modificare)
+              instructions="Follow docs/publicare-articole.md and edit only the existing article identified in the issue. Apply the requested changes, preserving unrelated content. Replacement text and new photos are optional; if photos are staged, move the WebP files into the article folder and delete the staging folder. Use supplied photo descriptions when present and write useful, accessible alt text for every new image. Only change the publication date if the issue provides a valid YYYY-MM-DD value under the exact heading 'Noua dată a publicării (opțional)'; when that field is absent or blank, preserve the current date."
+              ;;
+            articol-stergere)
+              instructions="Follow docs/publicare-articole.md and remove the requested existing article completely from the site, including its page, images, articles.json entry, listing card, RSS item, and related content/social/<slug>.md draft if present. Do not remove any other article."
+              ;;
+            *)
+              echo "Unsupported article request label: $REQUEST_TYPE" >&2
+              exit 1
+              ;;
+          esac
+          jq -n --arg repo "$REPOSITORY" --arg branch "$branch" --arg instructions "$instructions" \
+            '{assignees:["copilot-swe-agent[bot]"], agent_assignment:{target_repo:$repo, base_branch:$branch, custom_instructions:$instructions}}' |
             gh api --method POST "repos/$REPOSITORY/issues/$ISSUE_NUMBER/assignees" --input -
       - name: Report failure
         if: failure()

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -97,17 +96,14 @@ public class ArticleTests
     [Fact]
     [Spec("GOT-003.1")]
     [Spec("GOT-003.2")]
-    public void Article_pages_are_romanian_and_slugs_are_unique_and_derived_from_titles()
+    public void Article_pages_are_romanian_and_slugs_are_unique_and_url_safe()
     {
         var articles = Articles();
         Assert.NotEmpty(articles);
         Assert.Equal(articles.Length, articles.Select(a => a.Slug).Distinct(StringComparer.Ordinal).Count());
         foreach (var article in articles)
         {
-            var decomposed = article.Title.Normalize(NormalizationForm.FormD);
-            var ascii = new string(decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
-            var baseSlug = Regex.Replace(Regex.Replace(ascii, "[^a-z0-9]+", "-"), "^-|-$", "");
-            Assert.Matches($"^{Regex.Escape(baseSlug)}(?:-(?:[2-9]|[1-9][0-9]+))?$", article.Slug);
+            Assert.Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$", article.Slug);
             var page = Page(Path.Combine(ArticlesDir, article.Slug, "index.html"));
             Assert.Equal("ro", Attr(page.Root!, "lang"));
         }
@@ -213,6 +209,68 @@ public class ArticleTests
         string[] cards = missing == "index" ? [] : [ArticleUrl("exemplu")];
         string[] items = missing == "rss" ? [] : [Origin + ArticleUrl("exemplu")];
         Assert.False(ListsMatch(slugs, folders, cards, items));
+    }
+
+    private static string? LinkedArticleSlug(string source, string href)
+    {
+        if (!Uri.TryCreate(new Uri(Origin + source), System.Net.WebUtility.HtmlDecode(href), out var uri)
+            || uri.Scheme is not ("http" or "https")
+            || !string.Equals(uri.Host, new Uri(Origin).Host, StringComparison.OrdinalIgnoreCase))
+            return null;
+        var match = Regex.Match(Uri.UnescapeDataString(uri.AbsolutePath), @"^/articole/([^/.]+)(?:/|$)");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private static IEnumerable<string> HtmlLinks(string html) =>
+        Regex.Matches(html, """<a\b[^>]*\bhref\s*=\s*["']([^"']*)["']""", RegexOptions.IgnoreCase)
+            .Select(match => match.Groups[1].Value);
+
+    [Fact]
+    [Spec("GOT-005.12")]
+    public void Page_and_feed_article_links_exist_in_the_article_list()
+    {
+        var slugs = Articles().Select(article => article.Slug).ToHashSet(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.html", SearchOption.AllDirectories)
+            .Where(file => file != Path.Combine(ArticlesDir, "template.html")))
+        {
+            var source = "/" + Path.GetRelativePath(WebRoot, file).Replace(Path.DirectorySeparatorChar, '/');
+            foreach (var href in HtmlLinks(File.ReadAllText(file)))
+            {
+                var slug = LinkedArticleSlug(source, href);
+                Assert.True(slug is null || slugs.Contains(slug), $"{source} links to missing article: {href}");
+            }
+        }
+
+        var feed = XDocument.Load(Path.Combine(ArticlesDir, "rss.xml"));
+        var links = feed.Descendants().Where(e => e.Name.LocalName is "link" or "guid").Select(e => e.Value)
+            .Concat(feed.Descendants("description").SelectMany(e => HtmlLinks(e.Value)));
+        foreach (var href in links)
+        {
+            var slug = LinkedArticleSlug("/articole/rss.xml", href);
+            Assert.True(slug is null || slugs.Contains(slug), $"RSS links to missing article: {href}");
+        }
+    }
+
+    [Theory]
+    [InlineData("/index.html", "/articole/lipsa/", "lipsa")]
+    [InlineData("/articole/index.html", "lipsa/?ref=feed#text", "lipsa")]
+    [InlineData("/articole/exemplu/index.html", "../lipsa/", "lipsa")]
+    [InlineData("/index.html", "https://gradinatimpului.ro/articole/lipsa", "lipsa")]
+    [InlineData("/index.html", "https://example.com/articole/lipsa/", null)]
+    [InlineData("/index.html", "/articole/", null)]
+    [InlineData("/index.html", "/articole/articles.css", null)]
+    public void Article_links_resolve_relative_and_absolute_urls(string source, string href, string? expected) =>
+        Assert.Equal(expected, LinkedArticleSlug(source, href));
+
+    [Fact]
+    public void Missing_article_links_in_page_and_feed_are_detected()
+    {
+        var known = new HashSet<string> { "existent" };
+        var page = """<a href="/articole/lipsa/">Articol</a>""";
+        var feed = XDocument.Parse("<rss><channel><item><link>/articole/sters/</link></item></channel></rss>");
+        var links = HtmlLinks(page).Concat(feed.Descendants("link").Select(link => link.Value));
+        Assert.Equal(new[] { "lipsa", "sters" }, links.Select(link => LinkedArticleSlug("/index.html", link))
+            .Where(slug => slug is not null && !known.Contains(slug)));
     }
 
     [Fact]
