@@ -1,0 +1,112 @@
+name: Publish article
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    paths:
+      - 'src/GardenOfTime.Web/wwwroot/articole/**'
+      - 'articole/_incoming/**'
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-articles
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find completed article requests and merge them
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.COPILOT_PAT }}
+          script: |
+            const {owner, repo} = context.repo;
+            const prs = await github.paginate(github.rest.pulls.list, {owner, repo, state: 'open', per_page: 100});
+            let failed = false;
+            for (let pr of prs) {
+              if (!pr.head.ref.startsWith('copilot/') || pr.head.repo?.full_name !== `${owner}/${repo}`) continue;
+              const matches = [...(pr.body || '').matchAll(/(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\s+#(\d+)\b/gi)];
+              if (matches.length !== 1) continue;
+              const issue_number = Number(matches[0][1]);
+              if (!['main', `articol-${issue_number}-photos`].includes(pr.base.ref)) continue;
+              try {
+                const issue = (await github.rest.issues.get({owner, repo, issue_number})).data;
+                if (issue.pull_request || issue.state !== 'open' ||
+                    !['OWNER', 'COLLABORATOR'].includes(issue.author_association) ||
+                    !issue.labels.some(label => label.name === 'articol') ||
+                    !issue.assignees.some(user => ['Copilot', 'copilot-swe-agent[bot]'].includes(user.login))) continue;
+
+                const events = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                  owner, repo, issue_number: pr.number, per_page: 100
+                });
+                const relevant = events.filter(event =>
+                  event.event === 'committed' ||
+                  (['copilot_work_started', 'copilot_work_finished'].includes(event.event) &&
+                   event.performed_via_github_app?.slug === 'copilot-swe-agent'));
+                const lastCommit = relevant.findLastIndex(event => event.event === 'committed');
+                const lastStarted = relevant.findLastIndex(event => event.event === 'copilot_work_started');
+                const lastFinished = relevant.findLastIndex(event => event.event === 'copilot_work_finished');
+                if (lastCommit < 0 || lastStarted < 0 || lastFinished <= Math.max(lastCommit, lastStarted) ||
+                    relevant[lastCommit].sha !== pr.head.sha) continue;
+
+                const finishedSha = pr.head.sha;
+                if (pr.base.ref !== 'main') {
+                  pr = (await github.rest.pulls.update({owner, repo, pull_number: pr.number, base: 'main'})).data;
+                }
+                if (pr.head.sha !== finishedSha) throw new Error('Pull request changed after Copilot finished');
+                const files = await github.paginate(github.rest.pulls.listFiles, {
+                  owner, repo, pull_number: pr.number, per_page: 100
+                });
+                const root = 'src/GardenOfTime.Web/wwwroot/articole/';
+                const shared = new Set(['index.html', 'articles.json', 'rss.xml']);
+                const seen = new Set();
+                const slugs = new Set();
+                let page = false;
+                for (const file of files) {
+                  if (!file.filename.startsWith(root) || file.previous_filename) throw new Error('Change outside article scope');
+                  const path = file.filename.slice(root.length);
+                  if (shared.has(path) && file.status === 'modified') {
+                    seen.add(path);
+                    continue;
+                  }
+                  const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(index\.html|[a-zA-Z0-9_-]+\.webp)$/.exec(path);
+                  if (!match || file.status !== 'added') throw new Error(`Unexpected article change: ${path}`);
+                  slugs.add(match[1]);
+                  if (match[2] === 'index.html') page = true;
+                }
+                if (seen.size !== shared.size || slugs.size !== 1 || !page) {
+                  throw new Error('Expected one new article and updates to the index, list and feed');
+                }
+                const current = (await github.rest.pulls.get({owner, repo, pull_number: pr.number})).data;
+                if (current.head.sha !== pr.head.sha || current.base.sha !== pr.base.sha || current.base.ref !== 'main') {
+                  throw new Error('Pull request changed during inspection');
+                }
+                if (files.length !== current.changed_files) throw new Error('Could not inspect every changed file');
+                if (current.draft) {
+                  await github.graphql('mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) { pullRequest { id } } }', {id: current.node_id});
+                }
+                await github.rest.pulls.merge({owner, repo, pull_number: pr.number, sha: current.head.sha, merge_method: 'squash'});
+                core.info(`Published article PR #${pr.number}`);
+              } catch (error) {
+                failed = true;
+                core.error(`Article PR #${pr.number}: ${error.message}`);
+                try {
+                  const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
+                  if (!comments.some(comment => comment.body?.includes('<!-- article-publish-blocked -->'))) {
+                    await github.rest.issues.createComment({
+                      owner, repo, issue_number,
+                      body: `<!-- article-publish-blocked -->\nPublicarea automată a fost blocată pentru PR-ul #${pr.number}. Un administrator poate verifica modificările, regulile ramurii și jurnalul workflow-ului **Publish article** din Actions.`
+                    });
+                  }
+                } catch (commentError) {
+                  core.error(`Could not report the failure on issue #${issue_number}: ${commentError.message}`);
+                }
+              }
+            }
+            if (failed) core.setFailed('One or more article pull requests could not be published.');

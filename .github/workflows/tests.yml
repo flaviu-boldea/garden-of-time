@@ -3,7 +3,19 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'src/GardenOfTime.Web/wwwroot/articole/index.html'
+      - 'src/GardenOfTime.Web/wwwroot/articole/articles.json'
+      - 'src/GardenOfTime.Web/wwwroot/articole/rss.xml'
+      - 'src/GardenOfTime.Web/wwwroot/articole/*/index.html'
+      - 'src/GardenOfTime.Web/wwwroot/articole/*/*.webp'
   pull_request:
+    paths-ignore:
+      - 'src/GardenOfTime.Web/wwwroot/articole/index.html'
+      - 'src/GardenOfTime.Web/wwwroot/articole/articles.json'
+      - 'src/GardenOfTime.Web/wwwroot/articole/rss.xml'
+      - 'src/GardenOfTime.Web/wwwroot/articole/*/index.html'
+      - 'src/GardenOfTime.Web/wwwroot/articole/*/*.webp'
 
 jobs:
   test:
@@ -15,3 +27,5 @@ jobs:
           dotnet-version: '10.x'
       - name: dotnet test
         run: dotnet test tests/GardenOfTime.Tests/GardenOfTime.Tests.csproj --configuration Release --logger "console;verbosity=normal"
+      - name: Test article publishing safeguards
+        run: node --test tests/article-publish.test.cjs
