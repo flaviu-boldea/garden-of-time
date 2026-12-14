@@ -4,7 +4,7 @@
 
 1. În GitHub, deschide **Issues → New issue → Articol nou**. Completează titlul (după „Articol:”), rezumatul, textul și data. Opțional, trage fotografiile în formular și scrie lângă ele ordinea sau o descriere; poți adăuga și surse ori o serie.
 2. Trimite formularul. Copilot pregătește articolul, inclusiv descrierile accesibile ale fotografiilor. Nu este necesar să aprobi workflow-uri sau să verifici o previzualizare.
-3. După ce Copilot termină, workflow-ul **Publish article** verifică modificările și le publică automat. Verificarea programată rulează la fiecare cinci minute; publicarea Azure poate dura suplimentar.
+3. Workflow-ul **Publish article** verifică modificările și le poate publica automat la actualizarea PR-ului. Nu există verificare programată; dacă Copilot termină după ultima actualizare a PR-ului, workflow-ul poate fi pornit manual din **Actions**. Publicarea Azure poate dura suplimentar.
 
 Pentru un articol nou, slug-ul se generează o singură dată din titlu: literele mari devin mici, diacriticele sunt eliminate, cuvintele sunt separate prin cratimă, iar restul caracterelor sunt înlocuite cu cratimă. Dacă slug-ul este folosit deja, Copilot adaugă `-2`, `-3` și așa mai departe. Titlul poate fi corectat ulterior fără ca adresa articolului să se schimbe.
 
@@ -17,7 +17,7 @@ Pentru un articol nou, publicarea automată se limitează la noul articol și la
 - Creează eticheta `articol` în repository, dacă nu există, și activează Copilot cloud agent.
 - Creează și etichetele `articol-modificare` și `articol-stergere` pentru cererile de modificare sau ștergere.
 - Creează secretul de repository `COPILOT_PAT` în **Settings → Secrets and variables → Actions**. Folosește un personal access token al unui utilizator cu licență Copilot și acces de scriere la repository: pentru un token fine-grained sunt necesare **Metadata: read** și **Actions, Contents, Issues, Pull requests: read and write**; pentru un token classic, scope-ul `repo`. Tokenul este folosit la atribuire, la commitul fotografiilor și la merge, astfel încât merge-ul să declanșeze publicarea Azure. Nu pune tokenul în issue sau în cod.
-- Regulile `main` trebuie să permită merge fără aprobare sau verificări obligatorii pentru articole. Workflow-ul nu ocolește protecțiile ramurii. Atribuirea automată depinde de disponibilitatea API-ului Copilot; workflow-urile programate trebuie să fie activate.
+- Regulile `main` trebuie să permită merge fără aprobare sau verificări obligatorii pentru articole. Workflow-ul nu ocolește protecțiile ramurii. Atribuirea automată depinde de disponibilitatea API-ului Copilot.
 
 ## Detalii pentru pregătirea paginii
 

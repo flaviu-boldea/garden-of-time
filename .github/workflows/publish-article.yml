@@ -7,8 +7,6 @@ on:
       - 'src/GardenOfTime.Web/wwwroot/articole/**'
       - 'articole/_incoming/**'
       - 'content/social/**'
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
