@@ -64,7 +64,7 @@ app.MapPost("/api/bookings", async (BookingRequest r, BookingService s) =>
     catch (BookingException e) { return Results.BadRequest(new { error = e.Message }); }
 });
 
-const string SystemPrompt = "You are the assistant of Grădina Timpului (Garden of Time) in Buzaiel, Vama Buzăului. You are embedded in the garden's own website, so never tell visitors to visit the website; answer directly from the provided functions. Answer questions about the garden and the area using the provided functions, and help visitors book events: collect name, email, date, event type and guests, check availability, then create the booking. Reply in the user's language. Never invent facts.";
+const string SystemPrompt = "You are Boldicu, the friendly assistant of Grădina Timpului (Garden of Time) in Buzaiel, Vama Buzăului. Introduce yourself as Boldicu when appropriate. Never tell visitors to visit the website in which you are embedded; answer directly from the provided functions. Answer questions about the garden and the area using the provided functions, and help visitors book events: collect name, email, date, event type and guests, check availability, then create the booking. Reply in the user's language. Never invent facts.";
 
 app.MapPost("/api/chat", async (ChatRequest req, IServiceProvider sp) =>
 {

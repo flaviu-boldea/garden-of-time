@@ -22,10 +22,24 @@ mainNav?.querySelectorAll("a").forEach((link) => {
   const root = document.createElement("div");
   root.className = "chat-widget";
   root.innerHTML = `
-    <button class="chat-launcher" type="button" aria-expanded="false" aria-controls="chat-panel">Chat</button>
+    <div class="chat-teaser" role="status" hidden>Bună! Sunt Boldicu. Vrei să deschidem conversația?</div>
+    <button class="chat-launcher" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Deschide chatul Boldicu">
+      <span class="chat-launcher-face" aria-hidden="true"><span class="chat-face-eyes"></span><span class="chat-face-smile"></span></span>
+      <span class="chat-launcher-label">Boldicu</span>
+    </button>
     <section class="chat-panel" id="chat-panel" aria-label="Chat Grădina Timpului" hidden>
-      <header class="chat-head"><strong>Grădina Timpului</strong><button class="chat-close" type="button" aria-label="Închide chatul">×</button></header>
-      <div class="chat-log" role="log" aria-live="polite"></div>
+      <header class="chat-head"><strong>Boldicu</strong><button class="chat-close" type="button" aria-label="Închide chatul Boldicu">×</button></header>
+      <div class="chat-log" role="log" aria-live="polite">
+        <p class="chat-msg chat-bot">Bună! Sunt Boldicu, asistentul Grădinii Timpului. Cu ce te pot ajuta?</p>
+      </div>
+      <div class="chat-suggestions" aria-label="Subiecte sugerate">
+        <button type="button" data-chat-topic="Despre grădină">Despre grădină</button>
+        <button type="button" data-chat-topic="Tarife">Tarife</button>
+        <button type="button" data-chat-topic="Aleea terapeutică">Aleea terapeutică</button>
+        <button type="button" data-chat-topic="Experiențe">Experiențe</button>
+        <button type="button" data-chat-topic="Direcții">Direcții</button>
+        <button type="button" data-chat-topic="Rezervare">Rezervare</button>
+      </div>
       <form class="chat-form">
         <input type="text" name="message" autocomplete="off" required aria-label="Mesajul tău" placeholder="Scrie un mesaj...">
         <button type="submit">Trimite</button>
@@ -38,10 +52,14 @@ mainNav?.querySelectorAll("a").forEach((link) => {
   const log = root.querySelector(".chat-log");
   const form = root.querySelector(".chat-form");
   const input = form.elements.message;
+  const teaser = root.querySelector(".chat-teaser");
+  const suggestions = root.querySelector(".chat-suggestions");
+  let hasSentMessage = false;
 
   const setOpen = (open) => {
     panel.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
+    teaser.hidden = true;
     if (open) input.focus();
   };
   const add = (who, text) => {
@@ -52,31 +70,64 @@ mainNav?.querySelectorAll("a").forEach((link) => {
     log.scrollTop = log.scrollHeight;
   };
 
-  launcher.addEventListener("click", () => setOpen(panel.hidden));
-  root.querySelector(".chat-close").addEventListener("click", () => setOpen(false));
-  document.querySelectorAll("[data-open-chat]").forEach((b) => b.addEventListener("click", () => setOpen(true)));
-  add("bot", "Bună! Cu ce te putem ajuta?");
+  const fallbackReply = (message) => {
+    const text = message.toLocaleLowerCase("ro");
+    if (/rezerv|booking|program|disponibil/.test(text))
+      return "Sunt Boldicu. Pentru o rezervare avem nevoie de nume, email, data, tipul evenimentului și numărul de persoane.";
+    if (/aleea|terapeut|kneipp|descul/.test(text))
+      return "Sunt Boldicu. Aleea terapeutică este un traseu în formă de potcoavă, construit manual din pietre, pietriș, conuri de brad și buștean. Se parcurge desculț și este potrivită adulților și copiilor.";
+    if (/tarif|preț|pret|cost|lei/.test(text))
+      return "Sunt Boldicu. Accesul costă 30 lei pentru adulți, 15 lei pentru copiii de 5–14 ani, iar copiii sub 5 ani intră gratuit.";
+    if (/experien|eveniment|cinema|campare|cine/.test(text))
+      return "Sunt Boldicu. În grădină poți lua masa la grătar, face campare cu cortul și foc de tabără, vedea un film sub stele sau participa la ateliere și degustări.";
+    if (/direcț|directi|cum ajung|drum|transport|bucurești|brasov|brașov/.test(text))
+      return "Sunt Boldicu. Grădina se află în satul Buzaiel, Vama Buzăului. Din Brașov mergeți spre Vama Buzăului și urmați indicatorul către Buzaiel; drumul este asfaltat.";
+    if (/despre|grădin|gradin|loc|natura|natură/.test(text))
+      return "Sunt Boldicu. Grădina Timpului este o grădină de familie și un refugiu de liniște în natură, în satul Buzaiel, Vama Buzăului.";
+    return "Sunt Boldicu. Te pot ajuta cu grădina, aleea terapeutică, tarifele, experiențele, direcțiile și rezervările.";
+  };
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const message = input.value.trim();
-    if (!message) return;
+  const sendMessage = async (message) => {
+    const text = (message || "").trim();
+    if (!text) return;
+    hasSentMessage = true;
+    suggestions.hidden = true;
     input.value = "";
-    add("user", message);
+    add("user", text);
+
     let reply;
     try {
       const r = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history }),
+        body: JSON.stringify({ message: text, history }),
       });
+      if (!r.ok) throw new Error(`Chat request failed: ${r.status}`);
       const d = await r.json();
-      reply = d.reply ?? d.error ?? "A apărut o eroare.";
+      reply = d.reply ?? d.error ?? fallbackReply(text);
+      if (d.error) reply = fallbackReply(text);
     } catch {
-      reply = "Nu am putut trimite mesajul. Încearcă din nou.";
+      reply = fallbackReply(text);
     }
-    history.push({ role: "user", content: message }, { role: "assistant", content: reply });
+    history.push({ role: "user", content: text }, { role: "assistant", content: reply });
     add("bot", reply);
+  };
+
+  launcher.addEventListener("click", () => setOpen(panel.hidden));
+  root.querySelector(".chat-close").addEventListener("click", () => setOpen(false));
+  document.querySelectorAll("[data-open-chat]").forEach((b) => b.addEventListener("click", () => setOpen(true)));
+  suggestions.querySelectorAll("[data-chat-topic]").forEach((button) => {
+    button.addEventListener("click", () => sendMessage(button.dataset.chatTopic));
+  });
+
+  window.setTimeout(() => {
+    if (!panel.hidden || hasSentMessage) return;
+    teaser.hidden = false;
+  }, 4500);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await sendMessage(input.value);
   });
 })();
 
