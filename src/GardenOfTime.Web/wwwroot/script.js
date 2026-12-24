@@ -22,7 +22,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
   const root = document.createElement("div");
   root.className = "chat-widget";
   root.innerHTML = `
-    <div class="chat-teaser" role="status" hidden>Salut! Sunt Boldicu. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?</div>
+    <div class="chat-teaser" role="status" hidden>Salut! Sunt asistentul Grădinii Timpului. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?</div>
     <button class="chat-launcher" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Deschide chatul Boldicu">
       <span class="chat-launcher-face" aria-hidden="true"><span class="chat-face-eyes"></span><span class="chat-face-smile"></span></span>
       <span class="chat-launcher-label">Boldicu</span>
@@ -30,7 +30,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
     <section class="chat-panel" id="chat-panel" aria-label="Chat Grădina Timpului" hidden>
       <header class="chat-head"><strong>Boldicu</strong><button class="chat-close" type="button" aria-label="Închide chatul Boldicu">×</button></header>
       <div class="chat-log" role="log" aria-live="polite">
-        <p class="chat-msg chat-bot">Bună! Sunt Boldicu, asistentul Grădinii Timpului. Cu ce te pot ajuta?</p>
+        <p class="chat-msg chat-bot">Salut! Sunt asistentul Grădinii Timpului. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?</p>
       </div>
       <div class="chat-suggestions" aria-label="Subiecte sugerate">
         <button type="button" data-chat-topic="Despre grădină">Despre grădină</button>
