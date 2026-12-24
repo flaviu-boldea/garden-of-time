@@ -40,10 +40,16 @@ public class ChatTests
         {
             var content = File.ReadAllText(html);
             if (html.EndsWith("construction.html", StringComparison.OrdinalIgnoreCase))
+            {
                 Assert.DoesNotContain("script.js", content);
+                Assert.DoesNotContain("hero-caption", content);
+            }
             else
                 Assert.Contains("script.js", content);
         }
+
+        Assert.Contains("images.unsplash.com/photo-1500382017468", Styles);
+        Assert.DoesNotContain("Buzaiel_varful_dealului_din_spatele_gradinii.jpg", Styles);
     }
 
     [Fact]
@@ -60,7 +66,9 @@ public class ChatTests
     public void Closed_chat_shows_a_teaser_after_a_delay_and_opening_hides_it()
     {
         Assert.Contains("chat-teaser", Script);
-        Assert.Contains("Salut! Sunt Boldicu. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?", Script);
+        var greeting = "Salut! Sunt asistentul Grădinii Timpului. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?";
+        Assert.Contains(greeting, Script);
+        Assert.DoesNotContain("Bună! Sunt Boldicu", Script);
         Assert.Contains("window.setTimeout", Script);
         Assert.Contains("teaser.hidden = false", Script);
         Assert.Contains("teaser.hidden = true", Script);
