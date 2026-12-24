@@ -34,7 +34,7 @@ img { display: block; max-width: 100%; }
 .menu-toggle { display: none; }
 
 .hero { position: relative; min-height: 650px; height: min(760px, calc(100svh - 86px)); overflow: hidden; color: white; background: #435748; }
-.hero-image { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 43, 34, .72), rgba(25, 43, 34, .25) 62%, rgba(18, 35, 29, .12)), linear-gradient(0deg, rgba(22, 43, 34, .28), transparent 32%), url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=90") center 52% / cover; transform: scale(1.015); }
+.hero-image { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 43, 34, .72), rgba(25, 43, 34, .25) 62%, rgba(18, 35, 29, .12)), linear-gradient(0deg, rgba(22, 43, 34, .28), transparent 32%), url("assets/Buzaiel_varful_dealului_din_spatele_gradinii.jpg") center 52% / cover; transform: scale(1.015); }
 .hero-content { position: relative; z-index: 1; max-width: 680px; padding: clamp(110px, 16vh, 170px) 0 100px 13%; }
 .eyebrow { margin: 0 0 18px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .2em; line-height: 1.5; text-transform: uppercase; }
 .hero .eyebrow { color: #e4e8d7; display: flex; align-items: center; gap: 11px; }
