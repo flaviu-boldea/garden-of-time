@@ -39,11 +39,10 @@ public class ChatTests
         foreach (var html in Directory.EnumerateFiles(WebRoot, "*.html", SearchOption.AllDirectories))
         {
             var content = File.ReadAllText(html);
-            if (html.EndsWith("chat.html", StringComparison.OrdinalIgnoreCase))
-                Assert.Contains("script.js", content);
+            if (html.EndsWith("construction.html", StringComparison.OrdinalIgnoreCase))
+                Assert.DoesNotContain("script.js", content);
             else
-                Assert.True(content.Contains("script.js") || content.Contains("script.js".Replace(".js", ".js")),
-                    $"{Path.GetRelativePath(WebRoot, html)} does not load the shared chat script.");
+                Assert.Contains("script.js", content);
         }
     }
 
@@ -61,6 +60,7 @@ public class ChatTests
     public void Closed_chat_shows_a_teaser_after_a_delay_and_opening_hides_it()
     {
         Assert.Contains("chat-teaser", Script);
+        Assert.Contains("Salut! Sunt Boldicu. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?", Script);
         Assert.Contains("window.setTimeout", Script);
         Assert.Contains("teaser.hidden = false", Script);
         Assert.Contains("teaser.hidden = true", Script);

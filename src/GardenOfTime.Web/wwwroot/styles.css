@@ -34,7 +34,7 @@ img { display: block; max-width: 100%; }
 .menu-toggle { display: none; }
 
 .hero { position: relative; min-height: 650px; height: min(760px, calc(100svh - 86px)); overflow: hidden; color: white; background: #435748; }
-.hero-image { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 43, 34, .72), rgba(25, 43, 34, .25) 62%, rgba(18, 35, 29, .12)), linear-gradient(0deg, rgba(22, 43, 34, .28), transparent 32%), url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=90") center 52% / cover; transform: scale(1.015); }
+.hero-image { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 43, 34, .72), rgba(25, 43, 34, .25) 62%, rgba(18, 35, 29, .12)), linear-gradient(0deg, rgba(22, 43, 34, .28), transparent 32%), url("assets/Buzaiel_varful_dealului_din_spatele_gradinii.jpg") center 52% / cover; transform: scale(1.015); }
 .hero-content { position: relative; z-index: 1; max-width: 680px; padding: clamp(110px, 16vh, 170px) 0 100px 13%; }
 .eyebrow { margin: 0 0 18px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .2em; line-height: 1.5; text-transform: uppercase; }
 .hero .eyebrow { color: #e4e8d7; display: flex; align-items: center; gap: 11px; }
@@ -51,6 +51,7 @@ h1 em, h2 em { color: #b6c4a9; font-weight: 500; }
 .button-dark { background: var(--forest); color: white; }
 .button-dark:hover { background: #345746; }
 .hero-caption { position: absolute; right: 7.2%; bottom: 42px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: rgba(22,43,34,.86); color: white; font-size: 10px; letter-spacing: .08em; }
+.home-hero .hero-caption { left: 7.2%; right: auto; max-width: calc(100% - 12rem); }
 .caption-line { width: 38px; height: 1px; background: rgba(255,255,255,.7); }
 .hero-scroll { position: absolute; left: 50%; bottom: 24px; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; color: white; text-decoration: none; transform: translateX(-50%); }
 
@@ -213,6 +214,7 @@ h2 em { color: var(--moss); }
   h1 { font-size: clamp(67px, 17vw, 92px); }
   .hero-copy { max-width: 325px; font-size: 14px; }
   .hero-caption { right: 22px; bottom: 25px; font-size: 8px; }
+  .home-hero .hero-caption { left: 22px; max-width: calc(100% - 11rem); }
   .hero-scroll { display: none; }
   .section { padding: 64px 25px; }
   .intro { display: flex; flex-direction: column; align-items: stretch; gap: 35px; }
@@ -267,14 +269,14 @@ h2 em { color: var(--moss); }
 .main-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
 
 .chat-widget { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; font-family: inherit; }
-.chat-launcher { display: inline-flex; align-items: center; gap: .55rem; min-height: 64px; border: 3px solid rgba(255,255,255,.9); border-radius: 999px; padding: .35rem .9rem .35rem .35rem; background: #2f4a35; color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 8px 28px rgba(32,59,48,.38); animation: chat-bob 3.2s ease-in-out infinite; }
-.chat-launcher-face { position: relative; width: 50px; height: 50px; flex: 0 0 50px; border-radius: 50%; background: #dce8c8; border: 2px solid #b4c49f; }
-.chat-face-eyes::before, .chat-face-eyes::after { content: ""; position: absolute; top: 18px; width: 5px; height: 7px; border-radius: 50%; background: #203b30; }
-.chat-face-eyes::before { left: 13px; }
-.chat-face-eyes::after { right: 13px; }
-.chat-face-smile { position: absolute; left: 50%; bottom: 10px; width: 17px; height: 9px; border-bottom: 3px solid #203b30; border-radius: 0 0 20px 20px; transform: translateX(-50%); }
+.chat-launcher { display: inline-flex; align-items: center; gap: .55rem; min-height: 47px; border: 3px solid rgba(255,255,255,.9); border-radius: 999px; padding: 3px .9rem 3px 3px; background: #2f4a35; color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 8px 28px rgba(32,59,48,.38); animation: chat-bob 3.2s ease-in-out infinite; }
+.chat-launcher-face { position: relative; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: #dce8c8; border: 2px solid #b4c49f; }
+.chat-face-eyes::before, .chat-face-eyes::after { content: ""; position: absolute; top: 10px; width: 4px; height: 5px; border-radius: 50%; background: #203b30; }
+.chat-face-eyes::before { left: 8px; }
+.chat-face-eyes::after { right: 8px; }
+.chat-face-smile { position: absolute; left: 50%; bottom: 6px; width: 13px; height: 7px; border-bottom: 2px solid #203b30; border-radius: 0 0 20px 20px; transform: translateX(-50%); }
 .chat-launcher-label { font-size: .9rem; letter-spacing: .02em; }
-.chat-teaser { position: absolute; right: 0; bottom: 4.9rem; width: min(16rem, calc(100vw - 2rem)); padding: .75rem .9rem; border: 1px solid #d7d9cf; border-radius: 1rem 1rem .25rem 1rem; background: #fff; color: #203b30; box-shadow: 0 8px 24px rgba(32,59,48,.18); font-size: .85rem; line-height: 1.35; }
+.chat-teaser { position: absolute; right: 0; bottom: calc(100% + .5rem); width: min(16rem, calc(100vw - 2rem)); padding: .75rem .9rem; border: 1px solid #d7d9cf; border-radius: 1rem 1rem .25rem 1rem; background: #fff; color: #203b30; box-shadow: 0 8px 24px rgba(32,59,48,.18); font-size: .85rem; line-height: 1.35; }
 .chat-teaser[hidden] { display: none; }
 @keyframes chat-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .chat-panel { position: absolute; right: 0; bottom: 3.8rem; width: min(22rem, calc(100vw - 2rem)); height: min(28rem, 70vh); display: flex; flex-direction: column; background: #fff; color: #222; border-radius: 1rem; box-shadow: 0 10px 40px rgba(0,0,0,.3); overflow: hidden; }

@@ -22,7 +22,7 @@ mainNav?.querySelectorAll("a").forEach((link) => {
   const root = document.createElement("div");
   root.className = "chat-widget";
   root.innerHTML = `
-    <div class="chat-teaser" role="status" hidden>Bună! Sunt Boldicu. Vrei să deschidem conversația?</div>
+    <div class="chat-teaser" role="status" hidden>Salut! Sunt Boldicu. Cu ce te pot ajuta astăzi: ai nevoie de informații sau vrei să faci o rezervare?</div>
     <button class="chat-launcher" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Deschide chatul Boldicu">
       <span class="chat-launcher-face" aria-hidden="true"><span class="chat-face-eyes"></span><span class="chat-face-smile"></span></span>
       <span class="chat-launcher-label">Boldicu</span>
