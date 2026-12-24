@@ -3,12 +3,12 @@
 Status: draft
 
 ## Intent
-Visitors meet a friendly, visible assistant named Boldicu on every page. It greets them,
+Visitors meet a friendly, visible assistant named Boldicu on the site, except the construction page. It greets them,
 suggests what it can help with, and answers with details when a suggestion is chosen.
 
 ## Acceptance criteria
 1. **GOT-002.1** The assistant introduces itself as Boldicu in its greeting and in the chat header.
-2. **GOT-002.2** The chat launcher shows Boldicu's face and is visually prominent on every page.
+2. **GOT-002.2** The chat launcher shows Boldicu's face and is visually prominent on every page except the construction page.
 3. **GOT-002.3** The launcher is gently animated (for example a bob, pulse or blink) and the animation is disabled when the visitor prefers reduced motion.
 4. **GOT-002.4** After a few seconds with the chat closed, a short teaser bubble invites the visitor to open it; it disappears once the chat is opened.
 5. **GOT-002.5** The first screen of the chat offers suggestion buttons for the main topics: about the garden, prices, therapeutic alley, experiences, directions and booking.
