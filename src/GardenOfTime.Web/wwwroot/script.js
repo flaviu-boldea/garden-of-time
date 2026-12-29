@@ -102,10 +102,12 @@ mainNav?.querySelectorAll("a").forEach((link) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, history }),
       });
-      if (!r.ok) throw new Error(`Chat request failed: ${r.status}`);
+      // 429 (usage limit) and 413 (message too long) carry a message meant for the visitor.
+      const limited = r.status === 429 || r.status === 413;
+      if (!r.ok && !limited) throw new Error(`Chat request failed: ${r.status}`);
       const d = await r.json();
       reply = d.reply ?? d.error ?? fallbackReply(text);
-      if (d.error) reply = fallbackReply(text);
+      if (d.error && !limited) reply = fallbackReply(text);
     } catch {
       reply = fallbackReply(text);
     }
