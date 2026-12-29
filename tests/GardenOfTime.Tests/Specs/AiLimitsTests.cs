@@ -136,7 +136,7 @@ public class AiLimitsTests
     {
         var model = new FakeModel(toolRounds: 1);
         var logs = new Logs();
-        await using var app = App(model, logs, ("AiLimits:UserTokensPerDay", "240"));
+        await using var app = App(model, logs, ("AiLimits:Enabled", "true"), ("AiLimits:UserTokensPerDay", "240"));
         var client = app.CreateClient();
 
         var first = await Chat(client);
@@ -157,7 +157,7 @@ public class AiLimitsTests
     {
         var model = new FakeModel(toolRounds: 0);
         await using var app = App(model, null,
-            ("AiLimits:MaxInputChars", "10"), ("AiLimits:MaxHistoryMessages", "2"), ("AiLimits:MaxOutputTokens", "123"));
+            ("AiLimits:Enabled", "true"), ("AiLimits:MaxInputChars", "10"), ("AiLimits:MaxHistoryMessages", "2"), ("AiLimits:MaxOutputTokens", "123"));
         var client = app.CreateClient();
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Chat(client, new string('x', 11))).StatusCode);
@@ -188,13 +188,26 @@ public class AiLimitsTests
     public async Task Stops_a_model_that_keeps_calling_tools()
     {
         var model = new FakeModel(toolRounds: 100);
-        await using var app = App(model, null, ("AiLimits:MaxToolRounds", "2"));
+        await using var app = App(model, null, ("AiLimits:Enabled", "true"), ("AiLimits:MaxToolRounds", "2"));
 
         var response = await Chat(app.CreateClient());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("reformulează", await Text(response, "reply"));
         Assert.Equal(3, model.Requests.Count);
+    }
+
+    [Fact]
+    [Spec("GOT-006.4")]
+    public async Task Assistant_is_disabled_by_default()
+    {
+        var model = new FakeModel(toolRounds: 0);
+        await using var app = App(model);
+
+        var response = await Chat(app.CreateClient());
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Empty(model.Requests);
     }
 
     [Fact]

@@ -10,7 +10,7 @@ The site lives in `src/GardenOfTime.Web/wwwroot` (multi-page: `index.html`, `gra
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `AiLimits__Enabled` | `true` | Kill switch: `false` turns the assistant off (503) |
+| `AiLimits__Enabled` | `false` | Kill switch: `false` turns the assistant off (503) |
 | `AiLimits__UserRequestsPerMinute` / `PerDay` | 10 / 100 | Requests per user |
 | `AiLimits__GlobalRequestsPerMinute` / `PerDay` | 60 / 1000 | Requests for all users |
 | `AiLimits__UserTokensPerDay` / `PerMonth` | 100000 / 1000000 | Token budget per user (input + output) |
@@ -23,5 +23,6 @@ The site lives in `src/GardenOfTime.Web/wwwroot` (multi-page: `index.html`, `gra
 - Exceeding a rate limit or budget returns 429 with a message shown in the chat, and a `Retry-After` header. Days and months are UTC.
 - Token counts come from the API's usage data, including every tool round. Usage is known only after a call, so requests already in progress can slightly overshoot a budget.
 - Budgets are stored in the `aiusage` table when `Storage__ConnectionString` is set; otherwise they are in memory and reset on restart. Request rates are always in memory, per app instance.
+- After configuring Azure Table Storage, set `AiLimits__Enabled=true` to enable the assistant. An explicit setting overrides the default even when storage is not configured.
 - A "user" is a hash of the client IP address (IPv6 /64), so people sharing a network share limits. If the app runs behind a reverse proxy (for example App Service on Linux or a container), set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, or everyone counts as one user. Do not set it if clients connect directly, since they could fake their address.
 - Each request logs the user hash and input/output tokens (category `Chat`); rejections are logged as warnings.

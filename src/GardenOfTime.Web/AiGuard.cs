@@ -12,7 +12,7 @@ namespace GardenOfTime.Web;
 /// <summary>Limits for the AI chat, bound from the "AiLimits" configuration section. A limit of 0 blocks all requests.</summary>
 public class AiLimits
 {
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; } = false;
     public int MaxInputChars { get; set; } = 2000;
     public int MaxHistoryMessages { get; set; } = 10;
     public int MaxHistoryChars { get; set; } = 8000;
